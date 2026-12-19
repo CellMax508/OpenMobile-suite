@@ -9,8 +9,12 @@ from pathlib import Path
 from openmobile.core.audit import AuditEntry
 from openmobile.core.storage import StorageManager
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 class SQLiteAdapter:
@@ -72,18 +76,43 @@ class SQLiteAdapter:
         if version >= SCHEMA_VERSION:
             return
 
-        matches = sorted(MIGRATIONS_DIR.glob(f"migrate_{version + 1:03d}_*.sql"))
-        for file in matches:
-            sql = file.read_text(encoding="utf-8")
-            self.connection.executescript(sql)
+        for target in range(version + 1, SCHEMA_VERSION + 1):
+            matches = sorted(MIGRATIONS_DIR.glob(f"migrate_{target:03d}_*.sql"))
+            if not matches:
+                raise RuntimeError(
+                    f"Falta la migración {target:03d} en {MIGRATIONS_DIR}"
+                )
+            for file in matches:
+                sql = file.read_text(encoding="utf-8")
+                self.connection.executescript(sql)
+            self.connection.execute(
+                "INSERT OR REPLACE INTO meta (key, value, updated_at) "
+                "VALUES ('schema_version', ?, ?)",
+                (str(target), _utc_now()),
+            )
             self.connection.commit()
 
-        self.connection.execute(
-            "INSERT OR REPLACE INTO meta (key, value, updated_at) "
-            "VALUES ('schema_version', ?, datetime('now'))",
-            (str(SCHEMA_VERSION),),
-        )
-        self.connection.commit()
+    # ------------------------------------------------------------------
+    # Configuración
+    # ------------------------------------------------------------------
+
+    def get_config(self, key: str, default: str | None = None) -> str | None:
+        """Lee un valor de la tabla ``config``."""
+        row = self.connection.execute(
+            "SELECT value FROM config WHERE key = ?", (key,)
+        ).fetchone()
+        return str(row["value"]) if row is not None else default
+
+    def set_config(self, key: str, value: str) -> None:
+        """Guarda un valor en la tabla ``config``."""
+        now = _utc_now()
+        with self.connection:
+            self.connection.execute(
+                "INSERT INTO config (key, value, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET "
+                "value = excluded.value, updated_at = excluded.updated_at",
+                (key, value, now),
+            )
 
     # ------------------------------------------------------------------
     # Auditoría y estado de storage
@@ -99,7 +128,7 @@ class SQLiteAdapter:
         actor: str = "system",
     ) -> None:
         """Inserta una entrada en ``audit_log``."""
-        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        now = _utc_now()
         with self.connection:
             self.connection.execute(
                 "INSERT INTO audit_log (timestamp, actor, action, target, result, details) "
@@ -129,7 +158,7 @@ class SQLiteAdapter:
 
     def save_storage_state(self, data_root: str, writable: bool, limited_mode: bool) -> None:
         """Guarda el resultado de la verificación de storage del arranque."""
-        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        now = _utc_now()
         with self.connection:
             self.connection.execute(
                 "INSERT INTO storage_state (id, data_root, writable, limited_mode, checked_at) "
