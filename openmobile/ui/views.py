@@ -465,6 +465,10 @@ def build_section_view(
             raise ValueError("La sección Administrador de datos requiere un DeviceService")
         data_service = DataService(storage, db_data, audit_data, device_service)
         return DataAdminView(data_service, storage, device_service)
+    if section.key == "vendor_lab":
+        from openmobile.ui.vendor_lab_view import VendorLabView
+
+        return VendorLabView(section, home_service, storage)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(

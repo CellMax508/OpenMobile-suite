@@ -5,6 +5,7 @@
 
 ## Estado actual
 
+- **ETAPA 7 completada:** VendorPlugin con detección por getprop, plugins Pixel y Motorola, VendorLabView (key vendor_lab), modo limitado con LimitedWarning y acciones de volumen deshabilitadas, tests de descubrimiento, detección, metadatos, fuentes y notices, modo limitado/normal e integración real.
 - **ETAPA 6 completada:** Backups por app (APK y datos), explorador de archivos, APKs, restauración. Migración 005 (backup_type) y list_backups() con logging de errores.
 - **ETAPA 5 completada:** Catálogo de firmware, verificación de checksums, staging en NVMe, y flashing guiado con confirmación tipada.
 - **ETAPA 4 completada:** Technical diagnostic reports exportable to HTML/JSON/PDF.
@@ -22,7 +23,7 @@
 | 4 | Diagnóstico | informe técnico exportable (HTML/JSON/PDF) con secciones y fecha | informe generado, exportable a HTML/JSON/PDF | completada |
 | 5 | Firmware | catálogo, checksums, staging NVMe, flashing guiado con confirmación tipada | checksum verificado antes de flashear, staging usado, confirmación requerida | completada |
 | 6 | Datos | backups, explorador de archivos, APKs, restauración | backup por app, explorador vía adb shell, instalación/desinstalación de APK | completada |
-| 7 | Multimarca | VendorPlugin + al menos Pixel y Motorola completos | interfaz definida, dos plugins implementados | pendiente |
+| 7 | Multimarca | VendorPlugin + al menos Pixel y Motorola completos | interfaz definida, dos plugins implementados | completada |
 | 8 | Electrónica | visor PDF (QtPdf), imágenes, Gerber, capas, zoom, marcadores, anotaciones en DB | visor funciona, anotaciones persistidas | pendiente |
 | 9 | Servicio técnico | CRM completo: clientes, equipos, órdenes, repuestos, informes PDF/CSV | CRM operativo en SQLite NVMe | pendiente |
 | 10 | Pruebas, .deb, docs final, rendimiento | paquete .deb nativo, docs finales, <300 MB RAM, arranque <3 s | .deb construye, docs completas, presupuestos cumplidos | pendiente |

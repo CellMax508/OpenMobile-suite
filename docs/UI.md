@@ -125,7 +125,30 @@ PLUGIN = MiPlugin()
 Errores de importación, módulos sin `PLUGIN` o instancias inválidas se registran
 en `PluginManager.errors` y en el log; nunca interrumpen el arranque.
 
-## 6. Pruebas
+## 6. Laboratorio multimarca (ETAPA 7)
+
+La sección **Laboratorio multimarca** (clave `vendor_lab`) se construye desde
+`openmobile.ui.vendor_lab_view.VendorLabView` y está integrada en
+`openmobile.ui.views.build_section_view`.
+
+Muestra:
+
+- **Lista de plugins de fabricante cargados:** uno por módulo del paquete
+  `openmobile.plugins` que exponga `PLUGIN` (instancia de `VendorPlugin`).
+- **Tarjeta de detalle por plugin:** título (`display_name` + `plugin_id`),
+  descripción, fabricantes, capacidades, prueba de detección con propiedades
+  `getprop` editables, fuentes oficiales de firmware (solo URLs de consulta,
+  sin descargas), notas del fabricante e información de particiones/modo
+  fastboot (referencia).
+- **Prueba de detección:** el usuario puede editar las propiedades del
+  dispositivo y pulsar "¿Este plugin detecta este dispositivo?". El resultado
+  se muestra con color (verde = detectado, rojo = no detectado).
+- **Modo limitado:** cuando el almacenamiento de volumen (HDD) no está
+  disponible, se muestra un `QLabel` con `objectName="LimitedWarning"` y las
+  acciones que requieren volumen (detección, fuentes de firmware, notas,
+  particiones) quedan deshabilitadas.
+
+## 7. Pruebas
 
 Las pruebas de UI usan `pytest-qt` en modo `offscreen`:
 
