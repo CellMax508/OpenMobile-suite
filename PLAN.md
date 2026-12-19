@@ -1,0 +1,42 @@
+# PLAN.md — OpenMobile Suite
+
+> Hoja de ruta de las 10 etapas y criterios de aceptación. Se actualiza a
+> medida que se completa cada etapa.
+
+## Estado actual
+
+- **ETAPA 1 en curso:** arquitectura, docs, esquema SQLite, esqueleto que
+  arranca con ventana vacía y StorageManager.
+- Etapas 2-10 pendientes.
+
+## Etapas
+
+| # | Etapa | Objetivo | Criterios de aceptación | Estado |
+|---|-------|----------|-------------------------|--------|
+| 1 | Arquitectura | docs, PLAN.md, esquema SQLite, esqueleto con ventana vacía y StorageManager | docs escritas, `ruff`/`mypy` limpios, `pytest` verde, app arranca, `git commit` | en curso |
+| 2 | UI y modularidad | sidebar de 10 secciones, navegación, tema, pantalla Inicio con estado vacío, plugins cargables | sidebar renderiza, navegación funciona, pantalla Inicio muestra estado vacío real | pendiente |
+| 3 | USB/ADB/Fastboot | detección, hotplug, identificación, logs; tests con salidas simuladas + integración real | detecta dispositivos, hotplug funciona, tests unitarios verdes, integración salta si no hay dispositivo | pendiente |
+| 4 | Diagnóstico | informe técnico exportable (HTML/PDF) con secciones y fecha | informe generado, exportable a HTML/PDF | pendiente |
+| 5 | Firmware | catálogo, checksums, staging NVMe, flashing guiado con confirmación tipada | checksum verificado antes de flashear, staging usado, confirmación requerida | pendiente |
+| 6 | Datos | backups, explorador de archivos, APKs, restauración | backup por app, explorador vía adb shell, instalación/desinstalación de APK | pendiente |
+| 7 | Multimarca | VendorPlugin + al menos Pixel y Motorola completos | interfaz definida, dos plugins implementados | pendiente |
+| 8 | Electrónica | visor PDF (QtPdf), imágenes, Gerber, capas, zoom, marcadores, anotaciones en DB | visor funciona, anotaciones persistidas | pendiente |
+| 9 | Servicio técnico | CRM completo: clientes, equipos, órdenes, repuestos, informes PDF/CSV | CRM operativo en SQLite NVMe | pendiente |
+| 10 | Pruebas, .deb, docs final, rendimiento | paquete .deb nativo, docs finales, <300 MB RAM, arranque <3 s | .deb construye, docs completas, presupuestos cumplidos | pendiente |
+
+## Definition of Done (común a todas las etapas)
+
+- `ruff` limpio.
+- `mypy` limpio.
+- `pytest` verde.
+- La app arranca.
+- Docs actualizadas.
+- `git commit` con mensaje descriptivo.
+- Demo reproducible manual.
+
+## Reglas
+
+- Una etapa por vez. No avanzar sin confirmación explícita.
+- No simular funciones de hardware. Mostrar "no disponible" con motivo.
+- Código y docs en español (es-AR); identificadores en inglés.
+- Tests que requieren dispositivo real: `@pytest.mark.integration` y salta si no hay.

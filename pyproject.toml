@@ -1,0 +1,40 @@
+[project]
+name = "openmobile-suite"
+version = "0.1.0"
+description = "Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android"
+requires-python = ">=3.13"
+readme = "README.md"
+license = {text = "GPL-3.0-only"}
+authors = [{name = "rodrigo"}]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-qt", "ruff", "mypy"]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["openmobile*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = false
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: prueba que requiere dispositivo real (se salta si no hay)",
+]
+testpaths = ["tests"]

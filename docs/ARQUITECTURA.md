@@ -1,0 +1,79 @@
+# Arquitectura — OpenMobile Suite
+
+> Documento de referencia de la ETAPA 1. Describe las capas, módulos y flujo de
+> datos de la aplicación. Se mantiene actualizado a medida que avanza el proyecto.
+
+## 1. Visión general
+
+OpenMobile Suite es una aplicación de escritorio para diagnóstico, gestión de
+firmware, backup de datos y servicio técnico de dispositivos móviles Android.
+Corre como usuario normal sobre Debian 13 (x86_64) y está escrita en Python 3.13
+con PySide6 (Qt 6) para la interfaz y SQLite para la persistencia.
+
+No usa Electron, ni QtWebEngine, ni frameworks pesados de inyección de
+dependencias. La inyección es simple: los colaboradores se pasan por el
+constructor.
+
+## 2. Capas
+
+El paquete `openmobile/` se organiza en cinco capas:
+
+| Capa | Responsabilidad | Contiene |
+|------|-----------------|----------|
+| `ui` | Interfaz de usuario (PySide6): ventanas, widgets, sidebar, navegación. | `ui/` |
+| `services` | Casos de uso y lógica de aplicación que coordinan capas inferiores. | `services/` |
+| `core` | Dominio y modelos de negocio, entidades, valores, reglas de negocio. | `core/` |
+| `adapters` | Adaptadores a sistemas externos: ADB, fastboot, SQLite, filesystem, plugins. | `adapters/` |
+| `plugins` | Plugins de fabricante (`VendorPlugin`): Motorola, Samsung, Xiaomi, Pixel, OnePlus. | `plugins/` |
+
+### Principios de capas
+
+- `ui` solo habla con `services`. Nunca accede a adaptadores ni DB directamente.
+- `services` orquesta `core` (modelos) y `adapters` (persistencia/hardware).
+- `core` no conoce ni `ui` ni `services`: es puro dominio.
+- `adapters` implementan puertos definidos en `core` o protocolos propios.
+- `plugins` implementan la interfaz `VendorPlugin` definida en `core` o `adapters`.
+
+## 3. Flujo de datos
+
+```
+Usuario -> UI (PySide6) -> Service (caso de uso) -> Core (modelo/regla)
+                                             -> Adapter (SQLite / ADB / fastboot / fs)
+```
+
+1. El usuario interactúa con la UI.
+2. La UI llama a un servicio pasándole datos de entrada (DTOs o modelos).
+3. El servicio aplica reglas de negocio del core y persiste/lee vía adaptadores.
+4. El servicio devuelve un resultado a la UI, que lo renderiza.
+5. El event bus interno (Qt signals) propaga eventos de hotplug y progreso
+   sin acoplar capas.
+
+## 4. Event bus
+
+La comunicación asíncrona (detección de dispositivos USB, progreso de flasheo,
+estado de storage) se hace con señales de Qt. Los servicios emiten; la UI se
+suscribe. No hay un bus global centralizado: cada colaborador expone sus propias
+señales.
+
+## 5. Almacenamiento híbrido (resumen)
+
+Ver `docs/ALMACENAMIENTO.md`. Puntos clave para la arquitectura:
+
+- `StorageManager` centraliza todas las rutas (NVMe para DB/logs/caché, HDD para
+  firmware/backups/adjuntos).
+- La DB nunca guarda BLOBs: solo rutas relativas, SHA-256 y tamaño.
+- Modo limitado si el HDD no está disponible: banner visible, funcionalidades
+  de volumen deshabilitadas, nunca crear el data root dentro de `/`.
+
+## 6. Seguridad
+
+- Prohibido: bypass de FRP, eliminar antirrobo, cambiar IMEI/serial, acceder a
+  datos sin autorización.
+- Operaciones destructivas requieren confirmación tipada y quedan en `audit_log`.
+- La app no corre como root.
+- Verificar SHA-256 antes de flashear.
+
+## 7. Internacionalización
+
+i18n con Qt Linguist. Español (es-AR) como idioma base. Los identificadores de
+código van en inglés; la documentación y los strings de usuario, en español.
