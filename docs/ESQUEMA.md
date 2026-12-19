@@ -63,10 +63,20 @@ CREATE TABLE IF NOT EXISTS storage_state (
 );
 ```
 
-## 3. Migración inicial
+## 3. Migraciones
 
-Archivo: `scripts/migrate_001_initial.sql` (aplicado al arranque si el esquema
-versión es menor a 1).
+Aplicadas al arranque en `SQLiteAdapter.connect()` si el esquema está
+desactualizado.
+
+Archivos:
+
+- `scripts/migrate_001_initial.sql` — esquema inicial (versión 1).
+- `scripts/migrate_002_devices.sql` — historial de conexiones (versión 2).
+- `scripts/migrate_003_firmware.sql` — catálogo de firmware (versión 3).
+- `scripts/migrate_004_backups.sql` — tabla `app_backups` (versión 4), **sin** columna `backup_type`.
+- `scripts/migrate_005_backup_type.sql` — agrega `backup_type TEXT NOT NULL DEFAULT 'apk'` a `app_backups` (versión 5).
+
+`SCHEMA_VERSION` vive en `openmobile/adapters/sqlite_adapter.py` (valor actual: 5).
 
 ```sql
 -- Migración 001: esquema inicial
@@ -111,7 +121,12 @@ Política de backups (ETAPA 6):
 - Nunca se guardan BLOBs en SQLite: solo ruta relativa al data_root, SHA-256 y tamaño.
 - El archivo se escribe con nombre único (`paquete_serial_tipo_timestamp`) y escritura atómica (`.part` + rename) para evitar sobrescritura y filas huérfanas.
 - `rel_path` se resuelve siempre como `data_root / entry.rel_path` (ej. `backups/com.example.app_SERIAL.apk`).
-- `backup_type` distingue `apk` (backup del APK instalado) de `data` (datos de la app vía `adb backup`, si el dispositivo lo soporta).
+- `backup_type` distingue `apk` (backup del APK instalado, `adb install -r` para restaurar) de `data` (datos de la app vía `adb backup`, restaurado con `adb restore`). Se agregó en la migración 005 con valor por defecto `'apk'`.
+
+Restauración (ETAPA 6):
+- Para `backup_type = 'apk'`: se verifica el checksum SHA-256 del archivo en HDD y se ejecuta `adb -s <serial> install -r <archivo>`.
+- Para `backup_type = 'data'`: se verifica el checksum SHA-256 y se ejecuta `adb -s <serial> restore <archivo>`.
+- Toda restauración requiere confirmación tipada `RESTAURAR <paquete>` antes de ejecutar el comando adb.
 
 ## 5. Extensiones futuras (etapas 3-10)
 

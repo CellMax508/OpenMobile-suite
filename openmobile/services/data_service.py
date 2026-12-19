@@ -293,6 +293,7 @@ class DataService:
                 "FROM app_backups ORDER BY id DESC"
             ).fetchall()
         except Exception:
+            logger.exception("Error al listar backups de app_backups")
             return ()
 
         return tuple(
@@ -341,13 +342,14 @@ class DataService:
             return False
 
         if entry.backup_type == "data":
-            self._audit.log(
-                "restore_backup",
-                "error",
-                target=entry.package_name,
-                details="Restauración de datos (adb restore) no implementada",
+            result = self._runner(
+                [self._executable, "-s", serial, "restore", str(real_path)],
+                timeout=120.0,
             )
-            return False
+            res_str = "ok" if result.ok else "error"
+            details = result.stdout if result.ok else result.error
+            self._audit.log("restore_backup", res_str, target=entry.package_name, details=details)
+            return result.ok
 
         # Instalar APK vía adb install
         result = self._runner(

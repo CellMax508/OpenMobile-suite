@@ -52,8 +52,11 @@ class DataAdminView(SectionView):
         # --- Tarjeta de Backups y Restauración ---
         b_card, b_layout = _card("Backups y Restauración de Aplicaciones")
 
-        self.backup_btn = QPushButton("Crear Backup de App...")
+        self.backup_btn = QPushButton("Crear Backup de App (APK)...")
         b_layout.addWidget(self.backup_btn)
+
+        self.backup_data_btn = QPushButton("Crear Backup de Datos...")
+        b_layout.addWidget(self.backup_data_btn)
 
         self.backups_list = QListWidget()
         b_layout.addWidget(self.backups_list)
@@ -106,6 +109,7 @@ class DataAdminView(SectionView):
         limited = storage.limited_mode
         for btn in (
             self.backup_btn,
+            self.backup_data_btn,
             self.restore_btn,
             self.install_apk_btn,
             self.uninstall_btn,
@@ -120,6 +124,7 @@ class DataAdminView(SectionView):
             self._load_backups()
             for btn in (
                 self.backup_btn,
+                self.backup_data_btn,
                 self.install_apk_btn,
                 self.uninstall_btn,
                 self.explore_btn,
@@ -129,6 +134,7 @@ class DataAdminView(SectionView):
                 btn.setEnabled(True)
 
         self.backup_btn.clicked.connect(self._on_backup_app)
+        self.backup_data_btn.clicked.connect(self._on_backup_data)
         self.backups_list.itemSelectionChanged.connect(
             lambda: self.restore_btn.setEnabled(
                 not limited and bool(self.backups_list.selectedItems())
@@ -186,6 +192,31 @@ class DataAdminView(SectionView):
             self._load_backups()
         else:
             QMessageBox.critical(self, "Error", "Fallo al realizar el backup.")
+
+    def _on_backup_data(self) -> None:
+        serial = self._get_active_serial()
+        if not serial:
+            serial, ok = QInputDialog.getText(self, "Dispositivo", "Ingrese el número de serie ADB:")
+            if not ok or not serial:
+                return
+
+        packages = self._data_service.list_packages(serial)
+        if not packages:
+            QMessageBox.warning(self, "Aviso", "No se encontraron paquetes o el dispositivo no responde.")
+            return
+
+        pkg, ok = QInputDialog.getItem(
+            self, "Seleccionar Paquete", "Paquete a respaldar (datos):", list(packages), 0, False
+        )
+        if not ok or not pkg:
+            return
+
+        entry = self._data_service.backup_app_data(serial, pkg)
+        if entry:
+            QMessageBox.information(self, "Éxito", f"Backup de datos guardado en {entry.rel_path}")
+            self._load_backups()
+        else:
+            QMessageBox.critical(self, "Error", "Fallo al realizar el backup de datos.")
 
     def _on_restore(self) -> None:
         items = self.backups_list.selectedItems()

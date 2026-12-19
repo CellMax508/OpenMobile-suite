@@ -5,7 +5,7 @@
 
 ## Estado actual
 
-- **ETAPA 6 completada:** Backups por app, explorador de archivos, APKs, restauración.
+- **ETAPA 6 completada:** Backups por app (APK y datos), explorador de archivos, APKs, restauración. Migración 005 (backup_type) y list_backups() con logging de errores.
 - **ETAPA 5 completada:** Catálogo de firmware, verificación de checksums, staging en NVMe, y flashing guiado con confirmación tipada.
 - **ETAPA 4 completada:** Technical diagnostic reports exportable to HTML/JSON/PDF.
 - ETAPA 3 completada.

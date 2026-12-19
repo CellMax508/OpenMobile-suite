@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -391,3 +392,253 @@ def test_data_admin_view_limited_mode(qtbot, tmp_path: Path):
             os.environ.pop("OPENMOBILE_LOCAL_SHARE", None)
         else:
             os.environ["OPENMOBILE_LOCAL_SHARE"] = old
+
+
+# ------------------------------------------------------------------
+# Migración v4 → v5 (columna backup_type)
+# ------------------------------------------------------------------
+
+def _make_v4_db(db_path: Path) -> None:
+    """Crea una DB en schema_version=4 con app_backups SIN backup_type (estado real pre-fix)."""
+    import sqlite3
+
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS config (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS app_backups (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            package_name TEXT NOT NULL,
+            filename TEXT NOT NULL,
+            rel_path TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            device_serial TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """
+    )
+    conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value, updated_at) "
+        "VALUES ('schema_version', '4', datetime('now'))"
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_migrate_v4_to_v5_adds_backup_type(data_env, tmp_path: Path):
+    """Una DB en versión 4 sin backup_type se migra a 5 y list_backups() no falla."""
+    storage, db, audit, device_service = data_env
+    db.close()
+
+    # Crear StorageManager con data_root donde ya existe una DB en versión 4.
+    hdd_root = tmp_path / "hdd_v4"
+    hdd_root.mkdir(parents=True, exist_ok=True)
+    v4_path = hdd_root / "openmobile.db"
+    _make_v4_db(v4_path)
+
+    storage_v4 = StorageManager(data_root=hdd_root, cache_dir=tmp_path / "cache_v4")
+    db_v4 = SQLiteAdapter(storage_v4)
+    conn = db_v4.connect()
+
+    # La migración 005 debió agregar la columna backup_type.
+    cols = [row["name"] for row in conn.execute("PRAGMA table_info(app_backups)")]
+    assert "backup_type" in cols, f"backup_type no está en columnas: {cols}"
+
+    # list_backups() debe funcionar sin tragar la excepción.
+    data_service = DataService(storage_v4, db_v4, audit, device_service)
+    backups = data_service.list_backups()
+    assert isinstance(backups, tuple)
+
+    # Se puede insertar un backup con backup_type='data' y leerlo.
+    now = "2026-01-01T00:00:00+00:00"
+    with db_v4.connection:
+        db_v4.connection.execute(
+            "INSERT INTO app_backups (package_name, filename, rel_path, sha256, size_bytes, device_serial, created_at, backup_type) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("com.example.app", "com.example.app_SERIAL_data.ab", "backups/com.example.app_SERIAL_data.ab", "abc123", 100, "SERIAL", now, "data"),
+        )
+    db_v4.connection.commit()
+
+    backups = data_service.list_backups()
+    assert len(backups) == 1
+    assert backups[0].backup_type == "data"
+    db_v4.close()
+
+
+# ------------------------------------------------------------------
+# backup_app_data con FakeCommandRunner
+# ------------------------------------------------------------------
+
+def test_backup_app_data_creates_ab_file(data_env, tmp_path: Path):
+    """backup_app_data guarda un .ab con nombre único y registra backup_type='data'."""
+    storage, db, audit, device_service = data_env
+    _make_serial_authorized(device_service)
+
+    backed_up: list[str] = []
+
+    def fake_runner(args, *, timeout):
+        if "pm" in args and "list" in args:
+            return CommandResult(ok=True, stdout="package:com.example.app\n")
+        if "backup" in args:
+            backed_up.append(list(args))
+            part = Path(args[args.index("-f") + 1])
+            part.parent.mkdir(parents=True, exist_ok=True)
+            part.write_bytes(b"FAKE_AB_BACKUP")
+            return CommandResult(ok=True, stdout="")
+        return CommandResult(ok=True, stdout="")
+
+    data_service = DataService(storage, db, audit, device_service, runner=fake_runner)
+    entry = data_service.backup_app_data("SERIAL123", "com.example.app")
+
+    assert entry is not None
+    assert entry.package_name == "com.example.app"
+    assert entry.backup_type == "data"
+    assert entry.filename.endswith(".ab")
+    assert any("backup" in c and "-f" in c and "com.example.app" in c for c in backed_up)
+
+    real_path = storage.paths.data_root / entry.rel_path
+    assert real_path.exists()
+    assert real_path.read_bytes() == b"FAKE_AB_BACKUP"
+
+    backups = data_service.list_backups()
+    assert any(b.backup_type == "data" for b in backups)
+
+
+def test_backup_app_data_unsupported_returns_none(data_env):
+    """Si adb backup falla, backup_app_data devuelve None y no registra nada."""
+    storage, db, audit, device_service = data_env
+    _make_serial_authorized(device_service)
+
+    def fake_runner(args, *, timeout):
+        return CommandResult(ok=False, error="adb: device unauthorized")
+
+    data_service = DataService(storage, db, audit, device_service, runner=fake_runner)
+    entry = data_service.backup_app_data("SERIAL123", "com.example.app")
+    assert entry is None
+    assert data_service.list_backups() == ()
+
+
+# ------------------------------------------------------------------
+# restore_backup: APK y datos con verificación de argumentos adb
+# ------------------------------------------------------------------
+
+def test_restore_backup_apk_invokes_adb_install(data_env, tmp_path: Path):
+    """Restaurar un backup tipo apk ejecuta 'adb -s SERIAL install -r <archivo>'."""
+    storage, db, audit, device_service = data_env
+    _make_serial_authorized(device_service)
+
+    calls: list[list[str]] = []
+
+    def fake_runner(args, *, timeout):
+        calls.append(list(args))
+        if "install" in args:
+            return CommandResult(ok=True, stdout="Success")
+        return CommandResult(ok=True, stdout="")
+
+    data_service = DataService(storage, db, audit, device_service, runner=fake_runner)
+
+    # Crear archivo real con checksum conocido.
+    backup_dir = storage.paths.backup_dir
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    apk_path = backup_dir / "com.example.app_SERIAL.apk"
+    apk_path.write_bytes(b"FAKE_APK")
+    checksum = hashlib.sha256(b"FAKE_APK").hexdigest()
+
+    entry = AppBackupEntry(
+        id=1,
+        package_name="com.example.app",
+        filename="com.example.app_SERIAL.apk",
+        rel_path=f"backups/{apk_path.name}",
+        sha256=checksum,
+        size_bytes=apk_path.stat().st_size,
+        device_serial="SERIAL",
+        created_at="2026-01-01T00:00:00+00:00",
+        backup_type="apk",
+    )
+
+    ok = data_service.restore_backup(entry, "SERIAL", "RESTAURAR com.example.app")
+    assert ok is True
+    assert any(
+        "install" in c and "-r" in c and str(apk_path) in c and "-s" in c and "SERIAL" in c
+        for c in calls
+    )
+
+
+def test_restore_backup_data_ok_invokes_adb_restore(data_env, tmp_path: Path):
+    """Restaurar un backup tipo data ejecuta 'adb -s SERIAL restore <archivo>' tras verificar checksum."""
+    storage, db, audit, device_service = data_env
+    _make_serial_authorized(device_service)
+
+    calls: list[list[str]] = []
+
+    def fake_runner(args, *, timeout):
+        calls.append(list(args))
+        if "restore" in args:
+            return CommandResult(ok=True, stdout="")
+        return CommandResult(ok=True, stdout="")
+
+    data_service = DataService(storage, db, audit, device_service, runner=fake_runner)
+
+    backup_dir = storage.paths.backup_dir
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    ab_path = backup_dir / "com.example.app_SERIAL_data.ab"
+    ab_path.write_bytes(b"FAKE_AB_DATA")
+    checksum = hashlib.sha256(b"FAKE_AB_DATA").hexdigest()
+
+    entry = AppBackupEntry(
+        id=2,
+        package_name="com.example.app",
+        filename="com.example.app_SERIAL_data.ab",
+        rel_path=f"backups/{ab_path.name}",
+        sha256=checksum,
+        size_bytes=ab_path.stat().st_size,
+        device_serial="SERIAL",
+        created_at="2026-01-01T00:00:00+00:00",
+        backup_type="data",
+    )
+
+    ok = data_service.restore_backup(entry, "SERIAL", "RESTAURAR com.example.app")
+    assert ok is True
+    assert any(
+        "restore" in c and str(ab_path) in c and "-s" in c and "SERIAL" in c
+        for c in calls
+    ), f"Llamadas adb: {calls}"
+
+
+def test_restore_backup_data_adb_failure_returns_false(data_env):
+    """Si adb restore falla, restore_backup devuelve False sin simular éxito."""
+    storage, db, audit, device_service = data_env
+    _make_serial_authorized(device_service)
+
+    def fake_runner(args, *, timeout):
+        if "restore" in args:
+            return CommandResult(ok=False, error="adb: restore failed")
+        return CommandResult(ok=True, stdout="")
+
+    data_service = DataService(storage, db, audit, device_service, runner=fake_runner)
+
+    entry = AppBackupEntry(
+        id=3,
+        package_name="com.example.app",
+        filename="com.example.app_SERIAL_data.ab",
+        rel_path="backups/com.example.app_SERIAL_data.ab",
+        sha256="0" * 64,
+        size_bytes=0,
+        device_serial="SERIAL",
+        created_at="2026-01-01T00:00:00+00:00",
+        backup_type="data",
+    )
+
+    ok = data_service.restore_backup(entry, "SERIAL", "RESTAURAR com.example.app")
+    assert ok is False

@@ -48,14 +48,24 @@ La sección **Administrador de datos** (clave `data`) se construye desde
 
 ### Backups y Restauración de Aplicaciones
 
-- **Crear Backup de App...:** lista paquetes instalados (`adb shell pm list
+- **Crear Backup de App (APK)...:** lista paquetes instalados (`adb shell pm list
   packages`) y respalda el APK seleccionado al HDD en `backups/`, con nombre
   único (`paquete_serial_apk_<timestamp>.apk`) y escritura atómica (`.part` +
   rename). El archivo nunca se sobrescribe: cada backup genera una fila nueva en
-  `app_backups` con ruta relativa, SHA-256, tamaño, fecha, dispositivo y tipo.
+  `app_backups` con ruta relativa, SHA-256, tamaño, fecha, dispositivo y tipo
+  (`apk`).
+- **Crear Backup de Datos...:** lista paquetes instalados y respalda los datos
+  de la aplicación con `adb backup -f <archivo> <paquete>`, guardando el
+  archivo `.ab` con nombre único y escritura atómica. La fila en `app_backups`
+  se registra con `backup_type = 'data'`. Si el dispositivo no soporta
+  `adb backup`, la operación falla de forma controlada sin simular datos.
 - **Restaurar Backup Seleccionado:** requiere confirmación tipada
-  (`RESTAURAR <paquete>`), verifica el checksum SHA-256 antes de instalar y
+  (`RESTAURAR <paquete>`), verifica el checksum SHA-256 antes de restaurar y
   bloquea si el archivo no existe en HDD o el checksum no coincide.
+  - Tipo `apk`: ejecuta `adb -s <serial> install -r <archivo>`.
+  - Tipo `data`: ejecuta `adb -s <serial> restore <archivo>`.
+  En ambos casos se usa lista de argumentos (sin `shell=True`), con timeout y
+  manejo del error real de ADB.
 - En modo limitado, la tarjeta se deshabilita por completo.
 
 ### Gestión de Aplicaciones (APK)
