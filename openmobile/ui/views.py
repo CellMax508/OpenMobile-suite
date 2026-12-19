@@ -435,6 +435,9 @@ def build_section_view(
         if device_service is None:
             raise ValueError("La sección Dispositivos requiere un DeviceService")
         return DevicesView(device_service, storage)
+    if section.key == "diagnostics" or section.key == "reports":
+        from openmobile.ui.reports_view import ReportsView
+        return ReportsView(home_service, storage, device_service)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(
