@@ -147,7 +147,10 @@ def limited_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> StorageM
     monkeypatch.setenv("OPENMOBILE_LOCAL_SHARE", str(tmp_path / "local_share"))
     data_root = tmp_path / "no_such_mount" / "openmobile-suite"
     cache_dir = tmp_path / "cache"
-    return StorageManager(data_root=data_root, cache_dir=cache_dir)
+    storage = StorageManager(data_root=data_root, cache_dir=cache_dir)
+    # Activar modo limitado: el data root no existe, por lo tanto no es escribible.
+    storage.check_storage()
+    return storage
 
 
 @pytest.fixture

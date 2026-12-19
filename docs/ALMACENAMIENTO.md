@@ -9,7 +9,7 @@
 | Código, venv, `.git`, builds | `~/proyectos/openmobile-suite` | NVMe (raíz) | compilación y arranque rápidos |
 | SQLite principal, WAL, logs, caché, miniaturas | `~/.local/share/openmobile-suite/` | NVMe | latencia baja, transacciones |
 | Configuración | `~/.config/openmobile-suite/` | NVMe | estándar XDG |
-| Firmware, backups, imágenes de PCB, PDFs, esquemas, informes exportados, adjuntos | `/mnt/datos/openmobile-suite/` | HDD USB | volumen, no requiere latencia |
+| Firmware, backups, imágenes de PCB, PDFs, esquemas, informes exportados, adjuntos, documentos electrónicos (PDF/imagen/Gerber) | `/mnt/datos/openmobile-suite/` | HDD USB | volumen, no requiere latencia |
 | Staging temporal de flasheo | `~/.cache/openmobile-suite/staging/` | NVMe | fastboot lee rápido; se borra al terminar |
 
 ## 2. Variables de entorno

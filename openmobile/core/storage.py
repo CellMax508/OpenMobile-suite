@@ -19,6 +19,7 @@ class StoragePaths:
     backup_dir: Path       # HDD: data_root/backups
     attachments_dir: Path  # HDD: data_root/attachments
     export_dir: Path       # HDD: data_root/exports
+    electronics_dir: Path  # HDD: data_root/electronics (PDF, imágenes, Gerber)
     staging_dir: Path      # NVMe: cache_dir/staging
 
 
@@ -53,6 +54,7 @@ class StorageManager:
             backup_dir=self._data_root / "backups",
             attachments_dir=self._data_root / "attachments",
             export_dir=self._data_root / "exports",
+            electronics_dir=self._data_root / "electronics",
             staging_dir=self._cache_dir / "staging",
         )
 
@@ -135,6 +137,7 @@ class StorageManager:
                 self.paths.backup_dir,
                 self.paths.attachments_dir,
                 self.paths.export_dir,
+                self.paths.electronics_dir,
             ):
                 sub.mkdir(parents=True, exist_ok=True)
             # Caché y staging en NVMe

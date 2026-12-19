@@ -79,7 +79,31 @@ Ver `docs/ALMACENAMIENTO.md`. Puntos clave para la arquitectura:
 i18n con Qt Linguist. Español (es-AR) como idioma base. Los identificadores de
 código van en inglés; la documentación y los strings de usuario, en español.
 
-## 8. Interfaz y plugins (ETAPA 2)
+## 8. Electrónica (ETAPA 8)
+
+La sección Electrónica se construye desde `openmobile.ui.electronics_view.ElectronicsView`
+y usa `openmobile.ui.electronics_canvas.DocumentCanvas` para el renderizado.
+
+- `core/electronics/gerber_parser.py`: parser propio RS-274X (sin dependencias nuevas).
+  Devuelve un `GerberDocument` con capas (`GerberLayer`, cada una con `visible: bool`),
+  líneas y flashes. Reconoce `%FSLAX..Y..*%`, `%MOMM*%`/`%MOIN*%`, apertures `%ADD..*%`,
+  coordenadas `X/Y/D`, `M02`/`M30` (fin de programa) y emite advertencias para comandos
+  no soportados.
+- `services/electronics_service.py`: `ElectronicsService`. Importa documentos (PDF,
+  imagen, Gerber) al `electronics_dir` del HDD con nombre único, SHA-256 y tamaño.
+  Gestiona anotaciones por página (coordenadas 0..1) con `ON DELETE CASCADE`.
+- `ui/electronics_view.py`: `ElectronicsView`. Panel de importación, lista de
+  documentos, visor, panel de capas Gerber (visibilidad/color por capa) y
+  advertencia de modo limitado (`LimitedWarning`).
+- `ui/electronics_canvas.py`: `DocumentCanvas(QGraphicsView)`. Renderiza PDF (QtPdf),
+  imágenes y Gerber en `QGraphicsScene` con zoom, pan, paginación y superposición de
+  marcadores. `fit_to_view` consume la bandera `_fit_pending` para evitar recursión
+  infinita con `_render_current_page`.
+
+Modo limitado: si el HDD no está disponible al arranque, la sección muestra banner
+visible y deshabilita importar/cargar, sin crear el data root dentro de `/`.
+
+## 9. Interfaz y plugins (ETAPA 2)
 
 - `core/sections.py`: fuente única de las 10 secciones de la sidebar.
 - `ui/main_window.py`: ventana principal con sidebar y `QStackedWidget` para la

@@ -75,8 +75,9 @@ Archivos:
 - `scripts/migrate_003_firmware.sql` — catálogo de firmware (versión 3).
 - `scripts/migrate_004_backups.sql` — tabla `app_backups` (versión 4), **sin** columna `backup_type`.
 - `scripts/migrate_005_backup_type.sql` — agrega `backup_type TEXT NOT NULL DEFAULT 'apk'` a `app_backups` (versión 5).
+- `scripts/migrate_006_electronics.sql` — tablas `electronic_documents` y `electronic_annotations` (versión 6).
 
-`SCHEMA_VERSION` vive en `openmobile/adapters/sqlite_adapter.py` (valor actual: 5).
+`SCHEMA_VERSION` vive en `openmobile/adapters/sqlite_adapter.py` (valor actual: 6).
 
 ```sql
 -- Migración 001: esquema inicial
@@ -127,6 +128,47 @@ Restauración (ETAPA 6):
 - Para `backup_type = 'apk'`: se verifica el checksum SHA-256 del archivo en HDD y se ejecuta `adb -s <serial> install -r <archivo>`.
 - Para `backup_type = 'data'`: se verifica el checksum SHA-256 y se ejecuta `adb -s <serial> restore <archivo>`.
 - Toda restauración requiere confirmación tipada `RESTAURAR <paquete>` antes de ejecutar el comando adb.
+
+### `electronic_documents` — documentos electrónicos (ETAPA 8)
+
+```sql
+CREATE TABLE IF NOT EXISTS electronic_documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('pdf', 'image', 'gerber')),
+    filename TEXT NOT NULL,
+    rel_path TEXT NOT NULL UNIQUE,
+    sha256 TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_electronic_documents_kind
+    ON electronic_documents (kind);
+```
+
+### `electronic_annotations` — anotaciones por página (ETAPA 8)
+
+```sql
+CREATE TABLE IF NOT EXISTS electronic_annotations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    document_id INTEGER NOT NULL
+        REFERENCES electronic_documents(id) ON DELETE CASCADE,
+    page INTEGER NOT NULL DEFAULT 0,
+    x REAL NOT NULL CHECK (x >= 0.0 AND x <= 1.0),
+    y REAL NOT NULL CHECK (y >= 0.0 AND y <= 1.0),
+    kind TEXT NOT NULL CHECK (kind IN ('marker', 'note')),
+    text TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_electronic_annotations_document
+    ON electronic_annotations (document_id, page);
+```
+
+Política de electrónica (ETAPA 8):
+- Nunca se guardan BLOBs: solo ruta relativa al data_root, SHA-256 y tamaño. El archivo vive en `data_root/electronics`.
+- Las anotaciones usan coordenadas normalizadas (0..1) por página; no dependen del tamaño del renderizado.
+- `ON DELETE CASCADE` en `electronic_annotations(document_id)`: borrar un documento borra sus anotaciones.
 
 ## 5. Extensiones futuras (etapas 3-10)
 
