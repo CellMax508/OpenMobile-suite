@@ -1,7 +1,8 @@
 # Arquitectura — OpenMobile Suite
 
-> Documento de referencia de la ETAPA 1. Describe las capas, módulos y flujo de
-> datos de la aplicación. Se mantiene actualizado a medida que avanza el proyecto.
+> Documento de referencia de las ETAPAS 1 y 2. Describe las capas, módulos,
+> interfaz y flujo de datos de la aplicación. Se mantiene actualizado a medida
+> que avanza el proyecto.
 
 ## 1. Visión general
 
@@ -77,3 +78,23 @@ Ver `docs/ALMACENAMIENTO.md`. Puntos clave para la arquitectura:
 
 i18n con Qt Linguist. Español (es-AR) como idioma base. Los identificadores de
 código van en inglés; la documentación y los strings de usuario, en español.
+
+## 8. Interfaz y plugins (ETAPA 2)
+
+- `core/sections.py`: fuente única de las 10 secciones de la sidebar.
+- `ui/main_window.py`: ventana principal con sidebar y `QStackedWidget` para la
+  navegación; banner inferior con el estado del almacenamiento.
+- `ui/views.py`: `HomeView` (estado vacío real e historial desde `audit_log`),
+  `ModulePlaceholderView` (módulos pendientes, sin datos simulados) y
+  `SettingsView` (rutas reales, versión).
+- `ui/theme.py`: QSS del tema oscuro.
+- `services/home_service.py`: `HomeService.snapshot()` compone dispositivo,
+  plugins, últimas operaciones y estado de storage. La UI solo consume servicios.
+- `plugins/manager.py`: `PluginManager.discover()` importa los módulos del
+  paquete `openmobile.plugins` que expongan `PLUGIN` (instancia de
+  `VendorPlugin`, definido en `core/plugin.py`). Un plugin roto se registra en
+  `errors` y no interrumpe el arranque.
+- Arranque (`app.py`): registra `storage_check` y `app_start` en `audit_log`, y
+  guarda el estado en `storage_state`.
+- Pruebas de UI con `pytest-qt` en modo `offscreen`; no requieren servidor
+  gráfico ni dispositivo real.

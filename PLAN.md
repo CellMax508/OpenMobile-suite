@@ -5,16 +5,16 @@
 
 ## Estado actual
 
-- **ETAPA 1 en curso:** arquitectura, docs, esquema SQLite, esqueleto que
-  arranca con ventana vacía y StorageManager.
-- Etapas 2-10 pendientes.
+- **ETAPA 2 completada:** UI y modularidad.
+- Etapa 1 completada.
+- Etapa 3 pendiente (requiere confirmación para avanzar).
 
 ## Etapas
 
 | # | Etapa | Objetivo | Criterios de aceptación | Estado |
 |---|-------|----------|-------------------------|--------|
-| 1 | Arquitectura | docs, PLAN.md, esquema SQLite, esqueleto con ventana vacía y StorageManager | docs escritas, `ruff`/`mypy` limpios, `pytest` verde, app arranca, `git commit` | en curso |
-| 2 | UI y modularidad | sidebar de 10 secciones, navegación, tema, pantalla Inicio con estado vacío, plugins cargables | sidebar renderiza, navegación funciona, pantalla Inicio muestra estado vacío real | pendiente |
+| 1 | Arquitectura | docs, PLAN.md, esquema SQLite, esqueleto con ventana vacía y StorageManager | docs escritas, `ruff`/`mypy` limpios, `pytest` verde, app arranca, `git commit` | completada |
+| 2 | UI y modularidad | sidebar de 10 secciones, navegación, tema, pantalla Inicio con estado vacío, plugins cargables | sidebar renderiza, navegación funciona, pantalla Inicio muestra estado vacío real | completada |
 | 3 | USB/ADB/Fastboot | detección, hotplug, identificación, logs; tests con salidas simuladas + integración real | detecta dispositivos, hotplug funciona, tests unitarios verdes, integración salta si no hay dispositivo | pendiente |
 | 4 | Diagnóstico | informe técnico exportable (HTML/PDF) con secciones y fecha | informe generado, exportable a HTML/PDF | pendiente |
 | 5 | Firmware | catálogo, checksums, staging NVMe, flashing guiado con confirmación tipada | checksum verificado antes de flashear, staging usado, confirmación requerida | pendiente |

@@ -1,8 +1,9 @@
-"""Aplicación OpenMobile Suite: inicializa storage, DB y UI."""
+"""Aplicación OpenMobile Suite: inicializa storage, DB, plugins y UI."""
 
 from __future__ import annotations
 
 import logging
+import sqlite3
 import sys
 from logging.handlers import RotatingFileHandler
 
@@ -10,6 +11,9 @@ from PySide6.QtWidgets import QApplication
 
 from openmobile.adapters.sqlite_adapter import SQLiteAdapter
 from openmobile.core.storage import StorageManager
+from openmobile.plugins.manager import PluginManager
+from openmobile.services.audit_service import AuditService
+from openmobile.services.home_service import HomeService
 from openmobile.ui.main_window import MainWindow
 
 logger = logging.getLogger("openmobile")
@@ -34,19 +38,25 @@ def configure_logging(storage: StorageManager) -> None:
 
 
 class OpenMobileApp:
-    """Orquesta el arranque: storage -> DB -> UI."""
+    """Orquesta el arranque: storage -> DB -> plugins -> UI."""
 
     def __init__(self, argv: list[str]) -> None:
         self._argv = argv
         self._storage = StorageManager()
         self._db: SQLiteAdapter | None = None
+        self._audit: AuditService | None = None
+        self._plugins = PluginManager()
         self._app: QApplication | None = None
         self._window: MainWindow | None = None
 
     def run(self) -> int:
         # 1. Verificar storage (modo limitado si el HDD no está disponible).
         available = self._storage.check_storage()
-        logger.info("Storage disponible=%s, limited_mode=%s", available, self._storage.limited_mode)
+        logger.info(
+            "Storage disponible=%s, limited_mode=%s",
+            available,
+            self._storage.limited_mode,
+        )
 
         # 2. Configurar logging (NVMe).
         try:
@@ -64,15 +74,52 @@ class OpenMobileApp:
         self._db.connect()
         logger.info("Base de datos abierta: %s", self._storage.paths.db_path)
 
-        # 5. UI.
+        # 5. Descubrir plugins de fabricante.
+        self._plugins.discover()
+        logger.info("Plugins de fabricante cargados: %d", len(self._plugins.plugins))
+
+        # 6. Registrar el arranque en auditoría.
+        self._audit = AuditService(self._db)
+        self._record_startup(available)
+
+        # 7. UI.
+        home = HomeService(self._audit, self._plugins, self._storage)
         self._app = QApplication(self._argv)
-        self._window = MainWindow(self._storage)
+        self._window = MainWindow(self._storage, home)
         self._window.show()
 
         exit_code = self._app.exec()
         return int(exit_code) if exit_code is not None else 0
 
+    def _record_startup(self, available: bool) -> None:
+        if self._db is None or self._audit is None:
+            return
+        try:
+            self._db.save_storage_state(
+                str(self._storage.paths.data_root),
+                self._storage.writable,
+                self._storage.limited_mode,
+            )
+            result = "ok" if available else "limited_mode"
+            self._audit.log(
+                "storage_check",
+                result,
+                target=str(self._storage.paths.data_root),
+            )
+            self._audit.log(
+                "app_start",
+                "ok",
+                details=f"plugins={len(self._plugins.plugins)}",
+            )
+        except sqlite3.Error as exc:
+            logger.warning("No se pudo registrar el arranque en auditoría: %s", exc)
+
     def shutdown(self) -> None:
+        if self._audit is not None:
+            try:
+                self._audit.log("app_stop", "ok")
+            except sqlite3.Error as exc:
+                logger.warning("No se pudo registrar el cierre en auditoría: %s", exc)
         if self._db is not None:
             self._db.close()
         logger.info("Aplicación finalizada.")

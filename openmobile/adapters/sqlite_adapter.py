@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
+from openmobile.core.audit import AuditEntry
 from openmobile.core.storage import StorageManager
 
 SCHEMA_VERSION = 1
@@ -56,9 +58,13 @@ class SQLiteAdapter:
     # ------------------------------------------------------------------
 
     def _current_schema_version(self) -> int:
-        row = self.connection.execute(
-            "SELECT value FROM meta WHERE key = 'schema_version'"
-        ).fetchone()
+        try:
+            row = self.connection.execute(
+                "SELECT value FROM meta WHERE key = 'schema_version'"
+            ).fetchone()
+        except sqlite3.OperationalError:
+            # Base nueva: todavía no existe la tabla meta.
+            return 0
         return int(row["value"]) if row else 0
 
     def _migrate(self) -> None:
@@ -78,3 +84,58 @@ class SQLiteAdapter:
             (str(SCHEMA_VERSION),),
         )
         self.connection.commit()
+
+    # ------------------------------------------------------------------
+    # Auditoría y estado de storage
+    # ------------------------------------------------------------------
+
+    def record_audit(
+        self,
+        *,
+        action: str,
+        result: str,
+        target: str | None = None,
+        details: str | None = None,
+        actor: str = "system",
+    ) -> None:
+        """Inserta una entrada en ``audit_log``."""
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.connection:
+            self.connection.execute(
+                "INSERT INTO audit_log (timestamp, actor, action, target, result, details) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (now, actor, action, target, result, details),
+            )
+
+    def recent_audit(self, limit: int = 10) -> tuple[AuditEntry, ...]:
+        """Devuelve las últimas entradas de auditoría, más recientes primero."""
+        rows = self.connection.execute(
+            "SELECT id, timestamp, actor, action, target, result, details "
+            "FROM audit_log ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return tuple(
+            AuditEntry(
+                id=int(row["id"]),
+                timestamp=str(row["timestamp"]),
+                actor=str(row["actor"]),
+                action=str(row["action"]),
+                target=str(row["target"]) if row["target"] is not None else None,
+                result=str(row["result"]),
+                details=str(row["details"]) if row["details"] is not None else None,
+            )
+            for row in rows
+        )
+
+    def save_storage_state(self, data_root: str, writable: bool, limited_mode: bool) -> None:
+        """Guarda el resultado de la verificación de storage del arranque."""
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.connection:
+            self.connection.execute(
+                "INSERT INTO storage_state (id, data_root, writable, limited_mode, checked_at) "
+                "VALUES (1, ?, ?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET "
+                "data_root = excluded.data_root, writable = excluded.writable, "
+                "limited_mode = excluded.limited_mode, checked_at = excluded.checked_at",
+                (data_root, int(writable), int(limited_mode), now),
+            )

@@ -1,0 +1,156 @@
+"""Pruebas de la interfaz de la ETAPA 2."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import QLabel
+
+from openmobile.adapters.sqlite_adapter import SQLiteAdapter
+from openmobile.core.sections import SECTIONS
+from openmobile.core.storage import StorageManager
+from openmobile.plugins.manager import PluginManager
+from openmobile.services.audit_service import AuditService
+from openmobile.services.home_service import HomeService
+from openmobile.ui.main_window import MainWindow
+from openmobile.ui.views import HomeView, ModulePlaceholderView, SettingsView
+
+EXPECTED_TITLES = [
+    "Inicio",
+    "Dispositivos",
+    "Diagnóstico",
+    "Firmware",
+    "Administrador de datos",
+    "Herramientas Android",
+    "Laboratorio multimarca",
+    "Electrónica",
+    "Servicio técnico",
+    "Configuración",
+]
+
+
+def test_sections_definition_matches_prompt() -> None:
+    assert [section.title for section in SECTIONS] == EXPECTED_TITLES
+
+
+def test_sidebar_has_ten_sections(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+
+    assert window.nav_list.count() == 10
+    titles = [window.nav_list.item(i).text() for i in range(window.nav_list.count())]
+    assert titles == EXPECTED_TITLES
+    assert window.stack.count() == 10
+
+
+def test_navigation_switches_views(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+
+    assert window.stack.currentIndex() == 0
+    for index in range(1, len(SECTIONS)):
+        window.nav_list.setCurrentRow(index)
+        assert window.stack.currentIndex() == index
+        assert window.stack.currentWidget() is window.views[index]
+
+
+def test_home_shows_real_empty_state(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+    home = window.views[0]
+    assert isinstance(home, HomeView)
+
+    assert home.device_label.text() == "Sin dispositivo conectado"
+    assert home.manufacturer_label.text() == "Fabricante: —"
+    assert home.model_label.text() == "Modelo: —"
+    assert "Desconectado" in home.connection_label.text()
+    assert "0" in home.plugins_label.text()
+    assert home.operations_list.count() == 0
+    assert home.empty_history_label.isHidden() is False
+    assert home.operations_list.isHidden() is True
+
+
+def test_home_shows_audit_history(
+    qtbot, tmp_storage: StorageManager, db: SQLiteAdapter, home_service: HomeService
+) -> None:
+    AuditService(db).log("test_action", "ok", target="device-1")
+
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+    home = window.views[0]
+    assert isinstance(home, HomeView)
+
+    assert home.operations_list.count() == 1
+    item = home.operations_list.item(0)
+    assert item is not None
+    assert "test_action" in item.text()
+    assert "device-1" in item.text()
+    assert home.empty_history_label.isHidden() is True
+
+
+def test_normal_storage_banner(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+
+    assert window.storage_banner.objectName() == "BannerOk"
+    assert "Almacenamiento disponible" in window.storage_banner.text()
+
+
+def test_limited_mode_banner_and_volume_views(
+    qtbot, limited_storage: StorageManager
+) -> None:
+    assert limited_storage.check_storage() is False
+    adapter = SQLiteAdapter(limited_storage)
+    adapter.connect()
+    try:
+        manager = PluginManager()
+        manager.discover()
+        service = HomeService(AuditService(adapter), manager, limited_storage)
+        window = MainWindow(limited_storage, service)
+        qtbot.addWidget(window)
+
+        assert window.storage_banner.objectName() == "BannerLimited"
+        assert "Modo limitado" in window.storage_banner.text()
+
+        firmware = window.views[3]
+        assert isinstance(firmware, ModulePlaceholderView)
+        warning = firmware.findChild(QLabel, "LimitedWarning")
+        assert warning is not None
+
+        devices = window.views[1]
+        assert isinstance(devices, ModulePlaceholderView)
+        assert devices.findChild(QLabel, "LimitedWarning") is None
+    finally:
+        adapter.close()
+
+
+def test_placeholder_views_report_pending_stage(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+
+    devices = window.views[1]
+    assert isinstance(devices, ModulePlaceholderView)
+    badge = devices.findChild(QLabel, "StageBadge")
+    assert badge is not None
+    assert "etapa 3" in badge.text()
+
+
+def test_settings_view_shows_real_paths(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    window = MainWindow(tmp_storage, home_service)
+    qtbot.addWidget(window)
+    settings = window.views[-1]
+    assert isinstance(settings, SettingsView)
+
+    assert str(tmp_storage.paths.data_root) in settings.paths_label.text()
+    assert str(tmp_storage.paths.db_path) in settings.paths_label.text()
+    assert "Modo normal" in settings.storage_state_label.text()

@@ -1,73 +1,126 @@
-"""Ventana principal de la aplicación (etapa 1: esqueleto vacío con estado de storage)."""
+"""Ventana principal con sidebar de 10 secciones y navegación."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QHBoxLayout,
     QLabel,
+    QListWidget,
     QMainWindow,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from openmobile.core.sections import SECTIONS
 from openmobile.core.storage import StorageManager
+from openmobile.services.home_service import HomeService
+from openmobile.ui.theme import DARK_THEME
+from openmobile.ui.views import HomeView, SettingsView, build_section_view
 
 
 class MainWindow(QMainWindow):
-    """Ventana principal.
+    """Ventana principal de OpenMobile Suite."""
 
-    Muestra un área central vacía (estado real) y un banner inferior con el
-    estado del almacenamiento (modo normal o modo limitado).
-    """
-
-    def __init__(self, storage: StorageManager, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        storage: StorageManager,
+        home_service: HomeService,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self._storage = storage
+        self._home_service = home_service
 
         self.setWindowTitle("OpenMobile Suite")
-        self.resize(1024, 768)
+        self.resize(1280, 820)
+        self.setMinimumSize(1000, 640)
+        self.setStyleSheet(DARK_THEME)
 
         central = QWidget()
+        central.setObjectName("Root")
         self.setCentralWidget(central)
+        root_layout = QHBoxLayout(central)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        # --- Sidebar ---
+        sidebar = QWidget()
+        sidebar.setObjectName("Sidebar")
+        sidebar.setFixedWidth(240)
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
+        sidebar_layout.setSpacing(0)
 
-        # Área central vacía (estado real: sin módulos funcionales aún).
-        self._empty_label = QLabel("OpenMobile Suite — estado vacío (etapa 1)")
-        self._empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self._empty_label, stretch=1)
+        app_title = QLabel("OpenMobile Suite")
+        app_title.setObjectName("AppTitle")
+        sidebar_layout.addWidget(app_title)
 
-        # Banner inferior con estado de storage.
-        self._storage_banner = QLabel()
-        self._storage_banner.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        self._storage_banner.setStyleSheet(
-            "QLabel { padding: 6px 12px; font-size: 12px; }"
+        tagline = QLabel("Servicio técnico móvil")
+        tagline.setObjectName("AppTagline")
+        sidebar_layout.addWidget(tagline)
+
+        self.nav_list = QListWidget()
+        self.nav_list.setObjectName("NavList")
+        for section in SECTIONS:
+            self.nav_list.addItem(section.title)
+        sidebar_layout.addWidget(self.nav_list, stretch=1)
+        root_layout.addWidget(sidebar)
+
+        # --- Contenido ---
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
+
+        self.stack = QStackedWidget()
+        self.views: list[QWidget] = []
+        for section in SECTIONS:
+            view = build_section_view(section, home_service, storage)
+            self.views.append(view)
+            self.stack.addWidget(view)
+        content_layout.addWidget(self.stack, stretch=1)
+
+        self.storage_banner = QLabel()
+        self.storage_banner.setObjectName("StorageBanner")
+        self.storage_banner.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
-        layout.addWidget(self._storage_banner)
+        self.storage_banner.setFixedHeight(32)
+        content_layout.addWidget(self.storage_banner)
 
+        root_layout.addWidget(content, stretch=1)
+
+        self.nav_list.currentRowChanged.connect(self._on_nav_changed)
         self._refresh_banner()
+        self.nav_list.setCurrentRow(0)
+
+    def _on_nav_changed(self, index: int) -> None:
+        if index < 0 or index >= len(self.views):
+            return
+        self.stack.setCurrentIndex(index)
+        view = self.views[index]
+        if isinstance(view, HomeView):
+            view.reload()
+        elif isinstance(view, SettingsView):
+            view.refresh()
 
     def _refresh_banner(self) -> None:
         data_root = str(self._storage.paths.data_root)
         if self._storage.limited_mode:
-            self._storage_banner.setText(
+            self.storage_banner.setObjectName("BannerLimited")
+            self.storage_banner.setText(
                 f"Modo limitado: almacenamiento de volumen no disponible ({data_root}). "
                 "Firmware, backups y adjuntos deshabilitados."
             )
-            self._storage_banner.setStyleSheet(
-                "QLabel { padding: 6px 12px; font-size: 12px; "
-                "background: #8a1f1f; color: #ffffff; }"
-            )
         else:
-            self._storage_banner.setText(
-                f"Almacenamiento disponible: {data_root}"
-            )
-            self._storage_banner.setStyleSheet(
-                "QLabel { padding: 6px 12px; font-size: 12px; "
-                "background: #1f5c1f; color: #ffffff; }"
-            )
+            self.storage_banner.setObjectName("BannerOk")
+            self.storage_banner.setText(f"Almacenamiento disponible: {data_root}")
+
+        style = self.storage_banner.style()
+        style.unpolish(self.storage_banner)
+        style.polish(self.storage_banner)
 
     def storage_limited(self) -> bool:
         """Devuelve True si la aplicación está en modo limitado."""

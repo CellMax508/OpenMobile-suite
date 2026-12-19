@@ -4,8 +4,9 @@ Suite de diagnóstico, gestión de firmware, backup de datos y servicio técnico
 para dispositivos móviles Android. Escritura en Python 3.13 con PySide6 (Qt 6)
 y SQLite. Ejecuta como usuario normal sobre Debian 13.
 
-> **Estado:** ETAPA 1 completada (arquitectura, esquema SQLite y esqueleto que
-> arranca con ventana vacía y `StorageManager`). Sin módulos funcionales aún.
+> **Estado:** ETAPA 2 completada (interfaz con sidebar de 10 secciones, tema,
+> pantalla de Inicio con estado vacío real, historial de auditoría y carga de
+> plugins). Los módulos funcionales llegan en las etapas 3–9.
 
 ## 1. Requisitos
 
@@ -49,38 +50,72 @@ source .venv/bin/activate
 python -m openmobile
 ```
 
-Debe abrirse una ventana vacía con un banner inferior indicando el estado del
-almacenamiento (modo normal o modo limitado si el HDD no está disponible).
+Debe abrirse la ventana principal con la sidebar de 10 secciones, la pantalla de
+Inicio y un banner inferior con el estado del almacenamiento (modo normal o modo
+limitado si el HDD no está disponible).
+
+### C. Secciones de la interfaz (ETAPA 2)
+
+1. Inicio.
+2. Dispositivos.
+3. Diagnóstico.
+4. Firmware.
+5. Administrador de datos.
+6. Herramientas Android.
+7. Laboratorio multimarca.
+8. Electrónica.
+9. Servicio técnico.
+10. Configuración.
+
+Inicio muestra el estado real (sin dispositivo conectado en la ETAPA 2), los
+plugins cargados y las últimas operaciones de `audit_log`. Las secciones aún no
+implementadas informan su etapa y no muestran datos simulados.
+
+Los plugins de fabricante se descubren desde `openmobile/plugins/`: cada módulo
+que exponga un atributo `PLUGIN` con una instancia de `VendorPlugin` se carga al
+arrancar. Ver `docs/UI.md`.
 
 ## 3. Estructura del repositorio
 
 ```
 openmobile-suite/
-├── PROMPT.md
 ├── PLAN.md
 ├── README.md
-├── LICENSE (GPL-3.0)
+├── LICENSE
 ├── pyproject.toml
 ├── debian/
 ├── docs/
 │   ├── ARQUITECTURA.md
 │   ├── ALMACENAMIENTO.md
-│   └── ESQUEMA.md
+│   ├── ESQUEMA.md
+│   └── UI.md
 ├── openmobile/
 │   ├── __main__.py
 │   ├── app.py
 │   ├── core/
+│   │   ├── audit.py
+│   │   ├── plugin.py
+│   │   ├── sections.py
 │   │   └── storage.py
 │   ├── services/
+│   │   ├── audit_service.py
+│   │   └── home_service.py
 │   ├── adapters/
 │   │   └── sqlite_adapter.py
 │   ├── plugins/
+│   │   └── manager.py
 │   └── ui/
-│       └── main_window.py
+│       ├── main_window.py
+│       ├── theme.py
+│       └── views.py
 ├── scripts/
 │   └── migrate_001_initial.sql
-├── tests/
-└── scripts/
+└── tests/
+    ├── conftest.py
+    ├── test_db.py
+    ├── test_plugins.py
+    ├── test_storage.py
+    └── test_ui.py
 ```
 
 ## 4. Almacenamiento
