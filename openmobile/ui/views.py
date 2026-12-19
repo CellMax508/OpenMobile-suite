@@ -439,10 +439,20 @@ def build_section_view(
         from openmobile.ui.reports_view import ReportsView
         return ReportsView(home_service, storage, device_service)
     if section.key == "firmware":
+        from openmobile.adapters.fastboot_adapter import FastbootAdapter
+        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.core.firmware.catalog import FirmwareCatalog
+        from openmobile.services.audit_service import AuditService
+        from openmobile.services.flashing_service import FlashingService
         from openmobile.ui.firmware_view import FirmwareView
-        catalog = FirmwareCatalog(storage)
-        return FirmwareView(catalog, storage)
+
+        # Reutilizar DB de home_service para consistencia
+        db: SQLiteAdapter = home_service._audit._db
+        catalog = FirmwareCatalog(storage, db)
+        audit = AuditService(db)
+        fastboot = FastbootAdapter()
+        flashing = FlashingService(fastboot, audit)
+        return FirmwareView(catalog, storage, flashing)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(

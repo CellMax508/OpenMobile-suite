@@ -94,6 +94,10 @@ código van en inglés; la documentación y los strings de usuario, en español.
   paquete `openmobile.plugins` que expongan `PLUGIN` (instancia de
   `VendorPlugin`, definido en `core/plugin.py`). Un plugin roto se registra en
   `errors` y no interrumpe el arranque.
+- `core/firmware`: catálogo persistido en SQLite, modelos de dominio y lógica de
+  verificación SHA-256 y staging en NVMe.
+- `services/flashing_service.py`: orquestación de flasheo guiado con fastboot
+  y confirmación tipada.
 - Arranque (`app.py`): registra `storage_check` y `app_start` en `audit_log`, y
   guarda el estado en `storage_state`.
 - Pruebas de UI con `pytest-qt` en modo `offscreen`; no requieren servidor

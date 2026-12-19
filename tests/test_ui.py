@@ -12,7 +12,7 @@ from openmobile.services.audit_service import AuditService
 from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.main_window import MainWindow
-from openmobile.ui.views import DevicesView, HomeView, ModulePlaceholderView, SettingsView
+from openmobile.ui.views import DevicesView, HomeView, SettingsView
 
 EXPECTED_TITLES = [
     "Inicio",
@@ -117,8 +117,11 @@ def test_limited_mode_banner_and_volume_views(
         assert window.storage_banner.objectName() == "BannerLimited"
         assert "Modo limitado" in window.storage_banner.text()
 
+        from openmobile.ui.firmware_view import FirmwareView
         firmware = window.views[3]
-        assert isinstance(firmware, ModulePlaceholderView)
+        assert isinstance(firmware, FirmwareView)
+        # En modo limitado debe tener el warning y el botón deshabilitado
+        assert firmware.flash_button.isEnabled() is False
         warning = firmware.findChild(QLabel, "LimitedWarning")
         assert warning is not None
 
