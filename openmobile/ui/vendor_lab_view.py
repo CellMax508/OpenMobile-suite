@@ -6,7 +6,8 @@ propiedades ingresadas manualmente, y muestra las fuentes oficiales de firmware
 y notas del fabricante.
 
 En modo limitado (sin HDD) muestra un aviso ``QLabel`` con
-``objectName="LimitedWarning"`` y deshabilita las acciones que requieren volumen.
+``objectName="LimitedWarning"``. La detección en memoria (propiedades
+getprop editables) no requiere volumen y permanece habilitada.
 """
 
 from __future__ import annotations
@@ -16,9 +17,11 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QPushButton,
     QScrollArea,
+    QStackedWidget,
     QTextEdit,
     QVBoxLayout,
     QWidget,
@@ -51,10 +54,8 @@ class PropertyRow(QWidget):
         layout.setSpacing(4)
         key_label = QLabel(key)
         key_label.setObjectName("MutedLabel")
-        value_edit = QTextEdit(value)
+        value_edit = QLineEdit(value)
         value_edit.setObjectName("PropertyValue")
-        value_edit.setFixedHeight(24)
-        value_edit.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout.addWidget(key_label, 0, 0)
         layout.addWidget(value_edit, 0, 1)
         layout.setColumnStretch(1, 1)
@@ -66,7 +67,7 @@ class PropertyRow(QWidget):
         return self._key
 
     @property
-    def value(self) -> QTextEdit:
+    def value(self) -> QLineEdit:
         return self._value
 
 
@@ -84,7 +85,7 @@ class PluginCard(QFrame):
         self._plugin = plugin
         metadata = plugin.metadata
         self._limited_mode = limited_mode
-        self._edits: dict[str, QTextEdit] = {}
+        self._edits: dict[str, QLineEdit] = {}
         self.setObjectName("Card")
 
         outer = QVBoxLayout(self)
@@ -113,8 +114,8 @@ class PluginCard(QFrame):
         # --- Detección con propiedades ---
         detect_card, detect_layout = _card("Probar detección (propiedades getprop)")
         for prop in _DETECT_PROPS:
-            default = metadata.vendors[0] if prop == "ro.product.manufacturer" and metadata.vendors else ""
-            row = PropertyRow(prop, default)
+            # Defaults vacíos: nunca autocompletar con el vendor del plugin.
+            row = PropertyRow(prop, "")
             self._edits[prop] = row.value
             detect_layout.addWidget(row)
         self._detect_button = QPushButton("¿Este plugin detecta este dispositivo?")
@@ -164,11 +165,12 @@ class PluginCard(QFrame):
 
         outer.addStretch(1)
 
-        # Acciones que requieren volumen: deshabilitadas en modo limitado.
-        self._detect_button.setEnabled(not limited_mode)
-        self._sources_list.setEnabled(not limited_mode)
-        self._notices_edit.setEnabled(not limited_mode)
-        self._partition_edit.setEnabled(not limited_mode)
+        # La detección es en memoria y no requiere volumen: siempre habilitada.
+        self._detect_button.setEnabled(True)
+        # Fuentes, notas y particiones son solo lectura de referencia.
+        self._sources_list.setEnabled(True)
+        self._notices_edit.setEnabled(True)
+        self._partition_edit.setEnabled(True)
 
     @property
     def plugin(self) -> VendorPlugin:
@@ -177,7 +179,7 @@ class PluginCard(QFrame):
     def properties(self) -> dict[str, str]:
         result: dict[str, str] = {}
         for prop, edit in self._edits.items():
-            value = edit.toPlainText().strip()
+            value = edit.text().strip()
             if value:
                 result[prop] = value
         return result
@@ -199,8 +201,8 @@ class PluginCard(QFrame):
         """Rellena las ediciones de propiedad vacías con valores reales del dispositivo."""
         for prop, value in properties.items():
             edit = self._edits.get(prop)
-            if edit is not None and not edit.toPlainText().strip():
-                edit.setPlainText(value)
+            if edit is not None and not edit.text().strip():
+                edit.setText(value)
 
 
 class VendorLabView(SectionView):
@@ -230,16 +232,13 @@ class VendorLabView(SectionView):
         plugins_layout.addWidget(self._plugins_list)
         self.content.addWidget(plugins_card)
 
-        # --- Área de detalle (scroll) ---
+        # --- Área de detalle (scroll + stack para evitar deleteLater de tarjetas) ---
         self._detail_area = QScrollArea()
         self._detail_area.setWidgetResizable(True)
         self._detail_area.setObjectName("DetailArea")
-        self._detail_container = QWidget()
-        self._detail_layout = QVBoxLayout(self._detail_container)
-        self._detail_layout.setContentsMargins(0, 0, 0, 0)
-        self._detail_layout.setSpacing(12)
-        self._detail_layout.addStretch(1)
-        self._detail_area.setWidget(self._detail_container)
+        self._detail_stack = QStackedWidget()
+        self._detail_stack.setObjectName("DetailStack")
+        self._detail_area.setWidget(self._detail_stack)
         self.content.addWidget(self._detail_area, stretch=1)
 
         # --- Advertencia de modo limitado ---
@@ -257,7 +256,7 @@ class VendorLabView(SectionView):
 
         self._reload_plugins()
 
-        # Si hay dispositivo conectado, prellenar propiedades del plugin seleccionado.
+        # Si hay dispositivo conectado, prellenar propiedades en todas las tarjetas.
         try:
             snapshot = home_service.snapshot()
         except Exception:  # pragma: no cover - defensivo en entornos sin dispositivos
@@ -272,9 +271,15 @@ class VendorLabView(SectionView):
     def _reload_plugins(self) -> None:
         self._plugins_list.clear()
         self._cards = []
+        # Limpiar el stack de tarjetas previas (si se recarga).
+        while self._detail_stack.count():
+            item = self._detail_stack.widget(0)
+            if item is not None:
+                self._detail_stack.removeWidget(item)
         for plugin in self._plugin_manager.plugins:
             card = PluginCard(plugin, limited_mode=self._storage.limited_mode)
             self._cards.append(card)
+            self._detail_stack.addWidget(card)
             self._plugins_list.addItem(
                 f"{plugin.metadata.display_name} ({plugin.metadata.plugin_id})"
             )
@@ -284,17 +289,8 @@ class VendorLabView(SectionView):
     def _on_plugin_selected(self, index: int) -> None:
         if index < 0 or index >= len(self._cards):
             return
-        card = self._cards[index]
-
-        # Limpiar detalle previo.
-        while self._detail_layout.count():
-            item = self._detail_layout.takeAt(0)
-            if item is not None:
-                widget = item.widget()
-                if widget is not None:
-                    widget.deleteLater()
-
-        self._detail_layout.insertWidget(0, card)
+        # QStackedWidget muestra/oculta tarjetas sin destruirlas: no hay deleteLater.
+        self._detail_stack.setCurrentIndex(index)
 
     # ------------------------------------------------------------------
     # Prefill from real device
@@ -313,5 +309,6 @@ class VendorLabView(SectionView):
             properties["ro.build.version.release"] = device.android_version
         if not properties or not self._cards:
             return
-        # Solo prellenar la tarjeta seleccionada actualmente (primera por defecto).
-        self._cards[0].prefill_from_properties(properties)
+        # Todas las tarjetas reciben las propiedades reales del dispositivo.
+        for card in self._cards:
+            card.prefill_from_properties(properties)

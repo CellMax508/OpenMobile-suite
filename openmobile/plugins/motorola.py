@@ -43,18 +43,19 @@ class MotorolaPlugin(VendorPlugin):
         return (
             FirmwareSource(
                 label="Soporte oficial Motorola",
-                url="https://support-forum.motorola.com/",
+                url="https://en-us.support.motorola.com/app/home",
                 notes=(
                     "Portal oficial de soporte de Motorola con guías, controladores y "
                     "firmware de referencia. No descarga nada automáticamente desde este plugin."
                 ),
             ),
             FirmwareSource(
-                label="Imágenes de fábrica Motorola (referencia)",
-                url="https://motorola-global-portal.custhelp.com/",
+                label="Motorola Software Repair / firmware de referencia",
+                url="https://en-us.support.motorola.com/app/softwarefix",
                 notes=(
-                    "Referencia de imagenes y actualizaciones oficiales de Motorola. "
-                    "Los checksums no se inventan ni se almacenan en este plugin."
+                    "Herramienta oficial Motorola Software Repair para restaurar el "
+                    "dispositivo con firmware oficial. Solo URL de consulta; este plugin "
+                    "no ejecuta descargas ni flasheo."
                 ),
             ),
         )

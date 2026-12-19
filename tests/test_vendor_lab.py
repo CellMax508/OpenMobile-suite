@@ -5,14 +5,17 @@ from __future__ import annotations
 import shutil
 
 import pytest
-from PySide6.QtWidgets import QLabel, QListWidget, QPushButton, QTextEdit
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QLineEdit, QListWidget, QPushButton, QTextEdit
 
 from openmobile.core.sections import SECTIONS, Section
 from openmobile.core.storage import StorageManager
 from openmobile.plugins.manager import PluginManager
+from openmobile.plugins.motorola import MotorolaPlugin
+from openmobile.plugins.pixel import PixelPlugin
 from openmobile.services.audit_service import AuditService
 from openmobile.services.home_service import HomeService
-from openmobile.ui.vendor_lab_view import VendorLabView
+from openmobile.ui.vendor_lab_view import PluginCard, VendorLabView
 
 VENDOR_LAB_SECTION = Section(
     key="vendor_lab",
@@ -43,6 +46,10 @@ def _build_view(qtbot, section: Section, storage: StorageManager) -> VendorLabVi
     return view
 
 
+def _find_prop_edit(card, prop: str) -> QLineEdit:
+    return card._edits[prop]
+
+
 def test_section_registered() -> None:
     assert _section_by_key(SECTIONS, "vendor_lab") == VENDOR_LAB_SECTION
 
@@ -69,7 +76,7 @@ def test_vendor_lab_view_shows_metadata_and_capabilities(
             view._plugins_list.setCurrentRow(index)
             break
 
-    detail_widget = view._detail_layout.itemAt(0).widget()
+    detail_widget = view._detail_stack.currentWidget()
     assert detail_widget is not None
 
     title_label = detail_widget.findChild(QLabel, "CardTitle")
@@ -95,7 +102,7 @@ def test_vendor_lab_view_firmware_sources_and_notices(
             view._plugins_list.setCurrentRow(index)
             break
 
-    detail_widget = view._detail_layout.itemAt(0).widget()
+    detail_widget = view._detail_stack.currentWidget()
     assert detail_widget is not None
 
     sources_list = detail_widget.findChild(QListWidget, "DataList")
@@ -123,11 +130,12 @@ def test_vendor_lab_limited_mode_disables_volume_actions(
 
     # Las acciones que requieren volumen deben estar deshabilitadas.
     view._plugins_list.setCurrentRow(0)
-    detail_widget = view._detail_layout.itemAt(0).widget()
+    detail_widget = view._detail_stack.currentWidget()
     assert detail_widget is not None
     detect_button = detail_widget.findChild(QPushButton)
     assert detect_button is not None
-    assert detect_button.isEnabled() is False
+    # La detección es en memoria y no requiere volumen: permanece habilitada.
+    assert detect_button.isEnabled() is True
 
 
 def test_vendor_lab_normal_mode_enables_actions(
@@ -140,7 +148,7 @@ def test_vendor_lab_normal_mode_enables_actions(
     assert warning.isVisible() is False
 
     view._plugins_list.setCurrentRow(0)
-    detail_widget = view._detail_layout.itemAt(0).widget()
+    detail_widget = view._detail_stack.currentWidget()
     assert detail_widget is not None
     detect_button = detail_widget.findChild(QPushButton)
     assert detect_button is not None
@@ -148,9 +156,6 @@ def test_vendor_lab_normal_mode_enables_actions(
 
 
 def test_vendor_lab_detection_with_properties_dict() -> None:
-    from openmobile.plugins.motorola import MotorolaPlugin
-    from openmobile.plugins.pixel import PixelPlugin
-
     pixel = PixelPlugin()
     motorola = MotorolaPlugin()
 
@@ -192,6 +197,81 @@ def test_vendor_lab_detection_with_properties_dict() -> None:
     assert motorola.detect({}) is False
 
 
+def _card_for_plugin(view: VendorLabView, name: str) -> PluginCard | None:
+    """Devuelve la tarjeta de detalle del plugin cuyo nombre contiene `name`."""
+    for index in range(view._plugins_list.count()):
+        if name in view._plugins_list.item(index).text():
+            view._plugins_list.setCurrentRow(index)
+            return view._detail_stack.currentWidget()
+    return None
+
+
+def test_vendor_lab_detect_button_real_click_detected(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Clic real en el botón de detección con propiedades que sí coinciden."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    card = _card_for_plugin(view, "Pixel")
+    assert card is not None
+    _find_prop_edit(card, "ro.product.manufacturer").setText("Google")
+    _find_prop_edit(card, "ro.product.model").setText("Pixel 8")
+
+    detect_button = card.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+
+    result = card._detect_result.text()
+    assert "DETECTADO" in result
+
+
+def test_vendor_lab_detect_button_real_click_not_detected(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Clic real en el botón de detección con propiedades que no coinciden."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    card = _card_for_plugin(view, "Motorola")
+    assert card is not None
+    _find_prop_edit(card, "ro.product.manufacturer").setText("Google")
+    _find_prop_edit(card, "ro.product.model").setText("Pixel 8")
+
+    detect_button = card.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+
+    result = card._detect_result.text()
+    assert "No detectado" in result
+
+
+def test_vendor_lab_switch_cards_a_to_b_to_a(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Cambiar de tarjeta Pixel → Motorola → Pixel sin RuntimeError (antes deleteLater)."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    # A: seleccionar tarjeta Pixel.
+    card_a = _card_for_plugin(view, "Pixel")
+    assert card_a is not None
+    assert "Pixel" in card_a._plugin.metadata.display_name
+
+    # B: seleccionar tarjeta Motorola.
+    card_b = _card_for_plugin(view, "Motorola")
+    assert card_b is not None
+    assert card_b is not card_a
+    assert "Motorola" in card_b._plugin.metadata.display_name
+
+    # A de nuevo: la tarjeta Pixel debe seguir viva y funcionar.
+    card_a_again = _card_for_plugin(view, "Pixel")
+    assert card_a_again is card_a
+    edit = _find_prop_edit(card_a_again, "ro.product.manufacturer")
+    edit.setText("Google")
+    detect_button = card_a_again.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+    assert "DETECTADO" in card_a_again._detect_result.text()
+
+
 # ------------------------------------------------------------------
 # Pruebas de integración (requieren dispositivo real; salta si no hay)
 # ------------------------------------------------------------------
@@ -215,9 +295,6 @@ def test_vendor_lab_integration_detects_real_device_properties(tmp_path, monkeyp
 
     device = listing.devices[0]
     properties, _ = AdbAdapter(runner=run_command).getprop(device.serial)
-
-    from openmobile.plugins.motorola import MotorolaPlugin
-    from openmobile.plugins.pixel import PixelPlugin
 
     pixel = PixelPlugin()
     motorola = MotorolaPlugin()
