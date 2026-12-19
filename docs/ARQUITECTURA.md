@@ -94,6 +94,25 @@ código van en inglés; la documentación y los strings de usuario, en español.
   paquete `openmobile.plugins` que expongan `PLUGIN` (instancia de
   `VendorPlugin`, definido en `core/plugin.py`). Un plugin roto se registra en
   `errors` y no interrumpe el arranque.
+- `core/plugin.py`: define `VendorPlugin` (clase base abstracta), `PluginMetadata`
+  y `FirmwareSource`. Interfaz ampliada en ETAPA 7 con `detect(properties)`
+  (detección por propiedades getprop, sin hardware), `firmware_sources` (URLs
+  oficiales de consulta, sin descargas), `partition_info` y
+  `manufacturer_notices`.
+- `plugins/pixel.py`: `PixelPlugin` (`PLUGIN = PixelPlugin()`). Detecta Google
+  Pixel por `ro.product.manufacturer`/`ro.product.brand`, modelo `Pixel*` o
+  codenames de dispositivo. Fuentes: Android Flash Tool e imágenes de fábrica
+  de Google.
+- `plugins/motorola.py`: `MotorolaPlugin` (`PLUGIN = MotorolaPlugin()`).
+  Detecta Motorola por `ro.product.manufacturer`/`ro.product.brand`, modelos
+  `moto*` o codenames de dispositivo. Fuentes: portal de soporte oficial de
+  Motorola y Motorola Software Repair.
+- `ui/vendor_lab_view.py`: `VendorLabView` (clave `vendor_lab`). Lista los
+  plugins cargados, muestra metadatos y capacidades, permite probar la detección
+  con propiedades getprop editables, y muestra fuentes oficiales y notas del
+  fabricante. Usa `QStackedWidget` para evitar `deleteLater` al cambiar de
+  tarjeta; en modo limitado muestra `QLabel` con `objectName="LimitedWarning"`
+  y la detección en memoria permanece habilitada.
 - `core/firmware`: catálogo persistido en SQLite, modelos de dominio y lógica de
   verificación SHA-256 y staging en NVMe.
 - `services/flashing_service.py`: orquestación de flasheo guiado con fastboot

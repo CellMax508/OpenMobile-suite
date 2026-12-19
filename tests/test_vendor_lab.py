@@ -115,7 +115,7 @@ def test_vendor_lab_view_firmware_sources_and_notices(
     assert notices_edit.toPlainText() != ""
 
 
-def test_vendor_lab_limited_mode_disables_volume_actions(
+def test_vendor_lab_limited_mode_keeps_detection_enabled(
     qtbot, limited_storage: StorageManager
 ) -> None:
     limited_storage.check_storage()
@@ -195,6 +195,21 @@ def test_vendor_lab_detection_with_properties_dict() -> None:
 
     assert pixel.detect({}) is False
     assert motorola.detect({}) is False
+
+
+def test_vendor_lab_empty_properties_detects_nothing(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Con propiedades vacías el botón de detección da 'No detectado' en ambos plugins."""
+    for plugin_cls in (PixelPlugin, MotorolaPlugin):
+        view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+        card = _card_for_plugin(view, plugin_cls().metadata.display_name.split()[0])
+        assert card is not None
+        # Sin propiedades ingresadas, la detección no debe coincidir.
+        detect_button = card.findChild(QPushButton)
+        assert detect_button is not None
+        qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+        assert "No detectado" in card._detect_result.text()
 
 
 def _card_for_plugin(view: VendorLabView, name: str) -> PluginCard | None:

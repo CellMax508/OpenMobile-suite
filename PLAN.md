@@ -5,7 +5,7 @@
 
 ## Estado actual
 
-- **ETAPA 7 completada:** VendorPlugin con detección por getprop, plugins Pixel y Motorola, VendorLabView (key vendor_lab), modo limitado con LimitedWarning y acciones de volumen deshabilitadas, tests de descubrimiento, detección, metadatos, fuentes y notices, modo limitado/normal e integración real.
+- **ETAPA 7 completada:** VendorPlugin con detección por getprop, plugins Pixel y Motorola, VendorLabView (key vendor_lab), modo limitado con LimitedWarning (la detección en memoria y las referencias de sólo lectura siguen habilitadas; sólo las acciones que escriben en el volumen quedan deshabilitadas), tests de descubrimiento, detección, metadatos, fuentes y notices, modo limitado/normal e integración real.
 - **ETAPA 6 completada:** Backups por app (APK y datos), explorador de archivos, APKs, restauración. Migración 005 (backup_type) y list_backups() con logging de errores.
 - **ETAPA 5 completada:** Catálogo de firmware, verificación de checksums, staging en NVMe, y flashing guiado con confirmación tipada.
 - **ETAPA 4 completada:** Technical diagnostic reports exportable to HTML/JSON/PDF.

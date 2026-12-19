@@ -144,9 +144,10 @@ Muestra:
   dispositivo y pulsar "¿Este plugin detecta este dispositivo?". El resultado
   se muestra con color (verde = detectado, rojo = no detectado).
 - **Modo limitado:** cuando el almacenamiento de volumen (HDD) no está
-  disponible, se muestra un `QLabel` con `objectName="LimitedWarning"` y las
-  acciones que requieren volumen (detección, fuentes de firmware, notas,
-  particiones) quedan deshabilitadas.
+  disponible, se muestra un `QLabel` con `objectName="LimitedWarning"`. La
+  detección en memoria (propiedades `getprop` editables) y las referencias
+  de sólo lectura (fuentes, notas y particiones) siguen habilitadas; solo
+  las acciones que escriben en el volumen quedan deshabilitadas.
 
 ## 7. Pruebas
 
