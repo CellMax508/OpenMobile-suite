@@ -5,9 +5,10 @@
 
 ## Estado actual
 
-- **ETAPA 2 completada:** UI y modularidad.
-- Etapa 1 completada.
-- Etapa 3 pendiente (requiere confirmación para avanzar).
+- **ETAPA 4 completada:** Technical diagnostic reports exportable to HTML/JSON/PDF.
+- ETAPA 3 completada.
+- ETAPA 2 completada.
+- ETAPA 1 completada.
 
 ## Etapas
 
@@ -15,8 +16,8 @@
 |---|-------|----------|-------------------------|--------|
 | 1 | Arquitectura | docs, PLAN.md, esquema SQLite, esqueleto con ventana vacía y StorageManager | docs escritas, `ruff`/`mypy` limpios, `pytest` verde, app arranca, `git commit` | completada |
 | 2 | UI y modularidad | sidebar de 10 secciones, navegación, tema, pantalla Inicio con estado vacío, plugins cargables | sidebar renderiza, navegación funciona, pantalla Inicio muestra estado vacío real | completada |
-| 3 | USB/ADB/Fastboot | detección, hotplug, identificación, logs; tests con salidas simuladas + integración real | detecta dispositivos, hotplug funciona, tests unitarios verdes, integración salta si no hay dispositivo | pendiente |
-| 4 | Diagnóstico | informe técnico exportable (HTML/PDF) con secciones y fecha | informe generado, exportable a HTML/PDF | pendiente |
+| 3 | USB/ADB/Fastboot | detección, hotplug, identificación, logs; tests con salidas simuladas + integración real | detecta dispositivos, hotplug funciona, tests unitarios verdes, integración salta si no hay dispositivo | completada |
+| 4 | Diagnóstico | informe técnico exportable (HTML/JSON/PDF) con secciones y fecha | informe generado, exportable a HTML/JSON/PDF | completada |
 | 5 | Firmware | catálogo, checksums, staging NVMe, flashing guiado con confirmación tipada | checksum verificado antes de flashear, staging usado, confirmación requerida | pendiente |
 | 6 | Datos | backups, explorador de archivos, APKs, restauración | backup por app, explorador vía adb shell, instalación/desinstalación de APK | pendiente |
 | 7 | Multimarca | VendorPlugin + al menos Pixel y Motorola completos | interfaz definida, dos plugins implementados | pendiente |

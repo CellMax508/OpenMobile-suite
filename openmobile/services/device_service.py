@@ -108,9 +108,9 @@ class DeviceService(QObject):
         return self._poll_interval_ms
 
     @property
-    def running(self) -> bool:
-        """True si el monitoreo periódico está activo."""
-        return self._started
+    def db(self) -> SQLiteAdapter:
+        """Adaptador SQLite subyacente."""
+        return self._db
 
     def start(self) -> None:
         """Inicia polling, monitor udev y realiza el primer escaneo."""

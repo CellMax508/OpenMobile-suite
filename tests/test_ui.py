@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QLabel, QPushButton
 
 from openmobile.adapters.sqlite_adapter import SQLiteAdapter
 from openmobile.core.sections import SECTIONS
@@ -128,17 +128,26 @@ def test_limited_mode_banner_and_volume_views(
         pass
 
 
-def test_placeholder_views_report_pending_stage(
+def test_reports_view_exists_and_has_content(
     qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
     window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
 
-    diagnostics = window.views[2]
-    assert isinstance(diagnostics, ModulePlaceholderView)
-    badge = diagnostics.findChild(QLabel, "StageBadge")
-    assert badge is not None
-    assert "etapa 4" in badge.text()
+    # La sección 2 (índice 2) es el informe de diagnóstico (Etapa 4)
+    reports = window.views[2]
+    assert reports is not None
+    # ReportsView no es ModulePlaceholderView, tiene contenido propio
+    from openmobile.ui.reports_view import ReportsView
+    assert isinstance(reports, ReportsView)
+
+    # Verificamos que la vista tiene etiquetas esperadas
+    title = reports.findChild(QLabel, "SectionTitle")
+    assert title is not None
+    assert title.text() == "Reportes Técnicos"
+
+    # Verificar existencia de botones
+    assert reports.findChild(QPushButton, "")
 
 
 def test_settings_view_shows_real_paths(
