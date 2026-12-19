@@ -1,23 +1,67 @@
-"""Vistas de las secciones de OpenMobile Suite (ETAPA 2)."""
+"""Vistas de las secciones de OpenMobile Suite."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFrame,
     QGridLayout,
     QLabel,
     QListWidget,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from openmobile import __version__
+from openmobile.core.device import (
+    DetectedDevice,
+    DeviceHistoryEntry,
+    ToolStatus,
+)
 from openmobile.core.sections import SECTIONS, Section
 from openmobile.core.storage import StorageManager
+from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 
 _VOLUME_SECTIONS = frozenset({"firmware", "data", "electronics"})
+
+
+def _device_label(entry: DeviceHistoryEntry) -> str:
+    """Etiqueta legible de una conexión histórica sin exponer seriales."""
+    parts = [
+        entry.model or entry.product or entry.manufacturer or entry.transport,
+        entry.state,
+    ]
+    if entry.android_version:
+        parts.append(f"Android {entry.android_version}")
+    if entry.serial:
+        parts.append(f"serial: {entry.serial}")
+    return " · ".join(parts)
+
+
+def _device_line(device: DetectedDevice, *, serial_authorized: bool) -> str:
+    """Una línea de la lista de dispositivos detectados."""
+    serial = device.serial if (serial_authorized and device.serial) else "oculto"
+    parts = [
+        device.label,
+        device.transport,
+        device.state,
+        f"serial: {serial}",
+    ]
+    if device.vendor_id and device.product_id:
+        parts.append(f"VID/PID: {device.vendor_id}:{device.product_id}")
+    if device.android_version:
+        parts.append(f"Android {device.android_version}")
+    return " · ".join(parts)
+
+
+def _tool_line(tool: ToolStatus) -> str:
+    """Una línea del estado de las herramientas de detección."""
+    if tool.available:
+        return f"{tool.name}: disponible — {tool.detail}"
+    return f"{tool.name}: no disponible — {tool.detail}"
 
 
 def _card(title: str | None = None) -> tuple[QFrame, QVBoxLayout]:
@@ -84,16 +128,19 @@ class HomeView(SectionView):
         self.model_label = QLabel("Modelo: —")
         self.connection_label = QLabel("Estado de conexión: Desconectado")
         self.basic_info_label = QLabel(
-            "Información básica: sin datos. La detección USB, ADB y Fastboot se "
-            "incorpora en la etapa 3."
+            "Información básica: sin datos. Se actualiza al detectar un dispositivo."
         )
         self.basic_info_label.setObjectName("MutedLabel")
         self.basic_info_label.setWordWrap(True)
+        self.tools_label = QLabel()
+        self.tools_label.setObjectName("MutedLabel")
+        self.tools_label.setWordWrap(True)
         for widget in (
             self.manufacturer_label,
             self.model_label,
             self.connection_label,
             self.basic_info_label,
+            self.tools_label,
         ):
             device_layout.addWidget(widget)
         device_layout.addStretch(1)
@@ -138,13 +185,24 @@ class HomeView(SectionView):
         """Actualiza la vista con un snapshot real del servicio."""
         snapshot = self._service.snapshot()
         if snapshot.device_connected:
-            self.device_label.setText("Dispositivo detectado")
+            device = snapshot.devices[0]
+            self.device_label.setText(device.label)
+            self.basic_info_label.setText(
+                f"Transporte: {device.transport} · Estado: {device.state} · "
+                f"Serial: {device.serial if snapshot.serial_authorized and device.serial else 'oculto'}"
+            )
         else:
             self.device_label.setText("Sin dispositivo conectado")
         self.manufacturer_label.setText(f"Fabricante: {snapshot.manufacturer or '—'}")
         self.model_label.setText(f"Modelo: {snapshot.model or '—'}")
         status = "Conectado" if snapshot.connection_status == "connected" else "Desconectado"
         self.connection_label.setText(f"Estado de conexión: {status}")
+
+        self.tools_label.setText(
+            "\n".join(_tool_line(tool) for tool in snapshot.tools)
+            if snapshot.tools
+            else "Herramientas: sin datos."
+        )
 
         if snapshot.plugins:
             names = ", ".join(f"{p.display_name} ({p.plugin_id})" for p in snapshot.plugins)
@@ -204,6 +262,102 @@ class ModulePlaceholderView(SectionView):
 
         self.content.addWidget(card)
         self.content.addStretch(1)
+
+
+class DevicesView(SectionView):
+    """Detección USB/ADB/Fastboot con historial y autorización de serial.
+
+    La vista se alimenta exclusivamente con el ``DeviceService``. Si no hay
+    dispositivo, muestra "Sin dispositivos"; nunca simula datos.
+    """
+
+    def __init__(
+        self,
+        service: DeviceService,
+        storage: StorageManager,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(
+            "Dispositivos",
+            "Detección USB, ADB y Fastboot en tiempo real, identificación por "
+            "getprop/VID-PID y historial de conexiones.",
+            parent,
+        )
+        self._service = service
+        self._storage = storage
+
+        self._tool_label = QLabel()
+        self._tool_label.setObjectName("MutedLabel")
+        self._tool_label.setWordWrap(True)
+        self.content.addWidget(self._tool_label)
+
+        devices_card, devices_layout = _card("Dispositivos detectados")
+        self._serial_checkbox = QCheckBox(
+            "Mostrar y registrar el número de serie (persistente)"
+        )
+        devices_layout.addWidget(self._serial_checkbox)
+        self._scan_button = QPushButton("Escanear ahora")
+        devices_layout.addWidget(self._scan_button)
+        self._devices_list = QListWidget()
+        self._devices_list.setObjectName("DataList")
+        devices_layout.addWidget(self._devices_list)
+        self._devices_empty = QLabel("Sin dispositivos detectados.")
+        self._devices_empty.setObjectName("MutedLabel")
+        self._devices_empty.setWordWrap(True)
+        devices_layout.addWidget(self._devices_empty)
+        self.content.addWidget(devices_card)
+
+        history_card, history_layout = _card("Historial de conexiones")
+        self._history_list = QListWidget()
+        self._history_list.setObjectName("DataList")
+        self._history_list.setMinimumHeight(160)
+        history_layout.addWidget(self._history_list)
+        self._history_empty = QLabel("Sin conexiones registradas.")
+        self._history_empty.setObjectName("MutedLabel")
+        self._history_empty.setWordWrap(True)
+        history_layout.addWidget(self._history_empty)
+        self.content.addWidget(history_card)
+
+        self._serial_checkbox.toggled.connect(self._on_serial_toggled)
+        self._scan_button.clicked.connect(self._on_scan)
+
+        self._serial_checkbox.setChecked(self._service.serial_authorized)
+        self._reload()
+
+    def reload(self) -> None:
+        """Actualiza dispositivos, herramientas y historial con el estado real."""
+        self._reload()
+
+    def _on_scan(self) -> None:
+        self._service.scan()
+        self._reload()
+
+    def _on_serial_toggled(self, enabled: bool) -> None:
+        self._service.set_serial_authorized(enabled)
+        self._reload()
+
+    def _reload(self) -> None:
+        snapshot = self._service.snapshot
+        self._tool_label.setText(
+            "\n".join(_tool_line(tool) for tool in snapshot.tools)
+            if snapshot.tools
+            else "Herramientas: sin datos."
+        )
+
+        self._devices_list.clear()
+        for device in snapshot.devices:
+            self._devices_list.addItem(_device_line(device, serial_authorized=snapshot.serial_authorized))
+        has_devices = bool(snapshot.devices)
+        self._devices_list.setVisible(has_devices)
+        self._devices_empty.setVisible(not has_devices)
+
+        entries = self._service.recent_connections()
+        self._history_list.clear()
+        for entry in entries:
+            self._history_list.addItem(_device_label(entry))
+        has_history = bool(entries)
+        self._history_list.setVisible(has_history)
+        self._history_empty.setVisible(not has_history)
 
 
 class SettingsView(SectionView):
@@ -272,10 +426,15 @@ def build_section_view(
     section: Section,
     home_service: HomeService,
     storage: StorageManager,
+    device_service: DeviceService | None = None,
 ) -> QWidget:
     """Construye la vista correspondiente a una sección."""
     if section.key == "home":
         return HomeView(home_service)
+    if section.key == "devices":
+        if device_service is None:
+            raise ValueError("La sección Dispositivos requiere un DeviceService")
+        return DevicesView(device_service, storage)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(

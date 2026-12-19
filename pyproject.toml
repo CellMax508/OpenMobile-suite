@@ -33,6 +33,12 @@ warn_return_any = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
 
+[[tool.mypy.overrides]]
+# pyudev no incluye stubs ni marcador py.typed: se acepta el análisis
+# dinámico para ese módulo (solo usado en adapters/usb_adapter.py).
+module = ["pyudev"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 markers = [
     "integration: prueba que requiere dispositivo real (se salta si no hay)",

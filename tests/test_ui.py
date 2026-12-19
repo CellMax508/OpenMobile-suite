@@ -9,9 +9,10 @@ from openmobile.core.sections import SECTIONS
 from openmobile.core.storage import StorageManager
 from openmobile.plugins.manager import PluginManager
 from openmobile.services.audit_service import AuditService
+from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.main_window import MainWindow
-from openmobile.ui.views import HomeView, ModulePlaceholderView, SettingsView
+from openmobile.ui.views import DevicesView, HomeView, ModulePlaceholderView, SettingsView
 
 EXPECTED_TITLES = [
     "Inicio",
@@ -32,9 +33,9 @@ def test_sections_definition_matches_prompt() -> None:
 
 
 def test_sidebar_has_ten_sections(
-    qtbot, tmp_storage: StorageManager, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
 
     assert window.nav_list.count() == 10
@@ -44,9 +45,9 @@ def test_sidebar_has_ten_sections(
 
 
 def test_navigation_switches_views(
-    qtbot, tmp_storage: StorageManager, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
 
     assert window.stack.currentIndex() == 0
@@ -57,9 +58,9 @@ def test_navigation_switches_views(
 
 
 def test_home_shows_real_empty_state(
-    qtbot, tmp_storage: StorageManager, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
     home = window.views[0]
     assert isinstance(home, HomeView)
@@ -75,11 +76,11 @@ def test_home_shows_real_empty_state(
 
 
 def test_home_shows_audit_history(
-    qtbot, tmp_storage: StorageManager, db: SQLiteAdapter, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, db: SQLiteAdapter, home_service: HomeService, device_service: DeviceService
 ) -> None:
     AuditService(db).log("test_action", "ok", target="device-1")
 
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
     home = window.views[0]
     assert isinstance(home, HomeView)
@@ -93,9 +94,9 @@ def test_home_shows_audit_history(
 
 
 def test_normal_storage_banner(
-    qtbot, tmp_storage: StorageManager, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
 
     assert window.storage_banner.objectName() == "BannerOk"
@@ -103,16 +104,14 @@ def test_normal_storage_banner(
 
 
 def test_limited_mode_banner_and_volume_views(
-    qtbot, limited_storage: StorageManager
+    qtbot, limited_storage: StorageManager, db: SQLiteAdapter, device_service: DeviceService
 ) -> None:
     assert limited_storage.check_storage() is False
-    adapter = SQLiteAdapter(limited_storage)
-    adapter.connect()
     try:
         manager = PluginManager()
         manager.discover()
-        service = HomeService(AuditService(adapter), manager, limited_storage)
-        window = MainWindow(limited_storage, service)
+        service = HomeService(AuditService(db), manager, limited_storage, device_service=device_service)
+        window = MainWindow(limited_storage, service, device_service=device_service)
         qtbot.addWidget(window)
 
         assert window.storage_banner.objectName() == "BannerLimited"
@@ -124,29 +123,28 @@ def test_limited_mode_banner_and_volume_views(
         assert warning is not None
 
         devices = window.views[1]
-        assert isinstance(devices, ModulePlaceholderView)
-        assert devices.findChild(QLabel, "LimitedWarning") is None
+        assert isinstance(devices, DevicesView)
     finally:
-        adapter.close()
+        pass
 
 
 def test_placeholder_views_report_pending_stage(
-    qtbot, tmp_storage: StorageManager, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
 
-    devices = window.views[1]
-    assert isinstance(devices, ModulePlaceholderView)
-    badge = devices.findChild(QLabel, "StageBadge")
+    diagnostics = window.views[2]
+    assert isinstance(diagnostics, ModulePlaceholderView)
+    badge = diagnostics.findChild(QLabel, "StageBadge")
     assert badge is not None
-    assert "etapa 3" in badge.text()
+    assert "etapa 4" in badge.text()
 
 
 def test_settings_view_shows_real_paths(
-    qtbot, tmp_storage: StorageManager, home_service: HomeService
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
-    window = MainWindow(tmp_storage, home_service)
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
     settings = window.views[-1]
     assert isinstance(settings, SettingsView)

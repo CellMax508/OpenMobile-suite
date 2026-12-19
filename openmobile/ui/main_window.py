@@ -15,9 +15,10 @@ from PySide6.QtWidgets import (
 
 from openmobile.core.sections import SECTIONS
 from openmobile.core.storage import StorageManager
+from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.theme import DARK_THEME
-from openmobile.ui.views import HomeView, SettingsView, build_section_view
+from openmobile.ui.views import DevicesView, HomeView, SettingsView, build_section_view
 
 
 class MainWindow(QMainWindow):
@@ -27,11 +28,13 @@ class MainWindow(QMainWindow):
         self,
         storage: StorageManager,
         home_service: HomeService,
+        device_service: DeviceService | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._storage = storage
         self._home_service = home_service
+        self._device_service = device_service
 
         self.setWindowTitle("OpenMobile Suite")
         self.resize(1280, 820)
@@ -77,7 +80,12 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.views: list[QWidget] = []
         for section in SECTIONS:
-            view = build_section_view(section, home_service, storage)
+            view = build_section_view(
+                section,
+                home_service,
+                storage,
+                device_service=self._device_service,
+            )
             self.views.append(view)
             self.stack.addWidget(view)
         content_layout.addWidget(self.stack, stretch=1)
@@ -102,6 +110,8 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentIndex(index)
         view = self.views[index]
         if isinstance(view, HomeView):
+            view.reload()
+        elif isinstance(view, DevicesView):
             view.reload()
         elif isinstance(view, SettingsView):
             view.refresh()

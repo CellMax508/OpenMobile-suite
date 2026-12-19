@@ -13,6 +13,8 @@ from openmobile.adapters.sqlite_adapter import SQLiteAdapter
 from openmobile.core.storage import StorageManager
 from openmobile.plugins.manager import PluginManager
 from openmobile.services.audit_service import AuditService
+from openmobile.services.config_service import ConfigService
+from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.main_window import MainWindow
 
@@ -45,6 +47,8 @@ class OpenMobileApp:
         self._storage = StorageManager()
         self._db: SQLiteAdapter | None = None
         self._audit: AuditService | None = None
+        self._config: ConfigService | None = None
+        self._device_service: DeviceService | None = None
         self._plugins = PluginManager()
         self._app: QApplication | None = None
         self._window: MainWindow | None = None
@@ -80,12 +84,22 @@ class OpenMobileApp:
 
         # 6. Registrar el arranque en auditoría.
         self._audit = AuditService(self._db)
+        self._config = ConfigService(self._db)
         self._record_startup(available)
 
-        # 7. UI.
-        home = HomeService(self._audit, self._plugins, self._storage)
+        # 7. Servicio de dispositivos: polling, monitor udev e historial.
+        self._device_service = DeviceService(
+            self._db, self._audit, self._config
+        )
+        self._device_service.start()
+        logger.info("Servicio de detección de dispositivos iniciado")
+
+        # 8. UI.
+        home = HomeService(
+            self._audit, self._plugins, self._storage, device_service=self._device_service
+        )
         self._app = QApplication(self._argv)
-        self._window = MainWindow(self._storage, home)
+        self._window = MainWindow(self._storage, home, device_service=self._device_service)
         self._window.show()
 
         exit_code = self._app.exec()
@@ -115,6 +129,11 @@ class OpenMobileApp:
             logger.warning("No se pudo registrar el arranque en auditoría: %s", exc)
 
     def shutdown(self) -> None:
+        # 1. Detener la detección de dispositivos primero (cierra sesiones
+        # activas y registra device_disconnected con la última identificación).
+        if self._device_service is not None:
+            self._device_service.stop()
+        # 2. Registrar el cierre en auditoría.
         if self._audit is not None:
             try:
                 self._audit.log("app_stop", "ok")
