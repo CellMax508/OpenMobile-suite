@@ -438,6 +438,11 @@ def build_section_view(
     if section.key == "diagnostics" or section.key == "reports":
         from openmobile.ui.reports_view import ReportsView
         return ReportsView(home_service, storage, device_service)
+    if section.key == "firmware":
+        from openmobile.core.firmware.catalog import FirmwareCatalog
+        from openmobile.ui.firmware_view import FirmwareView
+        catalog = FirmwareCatalog(storage)
+        return FirmwareView(catalog, storage)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(
