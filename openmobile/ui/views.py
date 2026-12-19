@@ -453,6 +453,18 @@ def build_section_view(
         fastboot = FastbootAdapter()
         flashing = FlashingService(fastboot, audit)
         return FirmwareView(catalog, storage, flashing)
+    if section.key == "data":
+        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
+        from openmobile.services.audit_service import AuditService
+        from openmobile.services.data_service import DataService
+        from openmobile.ui.data_admin_view import DataAdminView
+
+        db_data: SQLiteAdapter = home_service._audit._db
+        audit_data = AuditService(db_data)
+        if device_service is None:
+            raise ValueError("La sección Administrador de datos requiere un DeviceService")
+        data_service = DataService(storage, db_data, audit_data, device_service)
+        return DataAdminView(data_service, storage, device_service)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(

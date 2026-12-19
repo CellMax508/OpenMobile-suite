@@ -5,6 +5,7 @@
 
 ## Estado actual
 
+- **ETAPA 6 completada:** Backups por app, explorador de archivos, APKs, restauración.
 - **ETAPA 5 completada:** Catálogo de firmware, verificación de checksums, staging en NVMe, y flashing guiado con confirmación tipada.
 - **ETAPA 4 completada:** Technical diagnostic reports exportable to HTML/JSON/PDF.
 - ETAPA 3 completada.
@@ -20,7 +21,7 @@
 | 3 | USB/ADB/Fastboot | detección, hotplug, identificación, logs; tests con salidas simuladas + integración real | detecta dispositivos, hotplug funciona, tests unitarios verdes, integración salta si no hay dispositivo | completada |
 | 4 | Diagnóstico | informe técnico exportable (HTML/JSON/PDF) con secciones y fecha | informe generado, exportable a HTML/JSON/PDF | completada |
 | 5 | Firmware | catálogo, checksums, staging NVMe, flashing guiado con confirmación tipada | checksum verificado antes de flashear, staging usado, confirmación requerida | completada |
-| 6 | Datos | backups, explorador de archivos, APKs, restauración | backup por app, explorador vía adb shell, instalación/desinstalación de APK | pendiente |
+| 6 | Datos | backups, explorador de archivos, APKs, restauración | backup por app, explorador vía adb shell, instalación/desinstalación de APK | completada |
 | 7 | Multimarca | VendorPlugin + al menos Pixel y Motorola completos | interfaz definida, dos plugins implementados | pendiente |
 | 8 | Electrónica | visor PDF (QtPdf), imágenes, Gerber, capas, zoom, marcadores, anotaciones en DB | visor funciona, anotaciones persistidas | pendiente |
 | 9 | Servicio técnico | CRM completo: clientes, equipos, órdenes, repuestos, informes PDF/CSV | CRM operativo en SQLite NVMe | pendiente |
