@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -18,6 +19,8 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class AppBackupEntry:
+    """Entrada de backup registrada en SQLite (sin BLOBs)."""
+
     id: int
     package_name: str
     filename: str
@@ -26,6 +29,7 @@ class AppBackupEntry:
     size_bytes: int
     device_serial: str
     created_at: str
+    backup_type: str = "apk"  # "apk" o "data"
 
 
 @dataclass(frozen=True)
@@ -37,8 +41,17 @@ class FileMeta:
     permissions: str
 
 
+def _utc_now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds")
+
+
 class DataService:
-    """Orquesta operaciones de datos, backups, APKs y explorador vía adb shell."""
+    """Orquesta operaciones de datos, backups, APKs y explorador vía adb shell.
+
+    rel_path se guarda siempre relativo al data_root (convención de almacenamiento
+    híbrido), por ejemplo ``backups/com.example.app_SERIAL.apk``. Para recuperar el
+    archivo real se usa ``storage.paths.data_root / entry.rel_path``.
+    """
 
     def __init__(
         self,
@@ -66,6 +79,10 @@ class DataService:
             return False, "Ningún dispositivo seleccionado o serial vacío"
         return True, None
 
+    # ------------------------------------------------------------------
+    # Paquetes
+    # ------------------------------------------------------------------
+
     def list_packages(self, serial: str) -> tuple[str, ...]:
         """Lista los paquetes instalados en el dispositivo (adb shell pm list packages)."""
         ok, err = self._check_auth_and_normal(serial)
@@ -90,8 +107,86 @@ class DataService:
                     packages.append(pkg)
         return tuple(packages)
 
+    # ------------------------------------------------------------------
+    # Backups de APK
+    # ------------------------------------------------------------------
+
+    def _unique_filename(self, package_name: str, serial: str, suffix: str) -> str:
+        """Genera un nombre de archivo único para evitar sobrescritura."""
+        stamp = _utc_now().replace(":", "").replace("-", "").replace("+", "").replace(".", "")
+        return f"{package_name}_{serial}_{suffix}_{stamp}.apk"
+
+    def _atomic_write_from_pull(
+        self, serial: str, apk_remote: str, dest_path: Path
+    ) -> tuple[bool, str | None]:
+        """Descarga el APK a un archivo .part y lo renombra atómicamente."""
+        backup_dir = dest_path.parent
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        part_path = backup_dir / f"{dest_path.name}.part"
+
+        pull_res = self._runner(
+            [self._executable, "-s", serial, "pull", apk_remote, str(part_path)],
+            timeout=60.0,
+        )
+        if not pull_res.ok:
+            part_path.unlink(missing_ok=True)
+            return False, pull_res.error
+
+        try:
+            part_path.rename(dest_path)
+        except OSError as exc:
+            part_path.unlink(missing_ok=True)
+            return False, str(exc)
+        return True, None
+
+    def _hash_and_size(self, path: Path) -> tuple[str, int]:
+        """Calcula SHA-256 y tamaño por bloques de 8 MiB."""
+        sha256_hash = hashlib.sha256()
+        size_bytes = 0
+        with open(path, "rb") as f:
+            while chunk := f.read(8192 * 1024):
+                sha256_hash.update(chunk)
+                size_bytes += len(chunk)
+        return sha256_hash.hexdigest(), size_bytes
+
+    def _register_backup(
+        self,
+        package_name: str,
+        filename: str,
+        rel_path: str,
+        checksum: str,
+        size_bytes: int,
+        serial: str,
+        backup_type: str,
+        now: str,
+    ) -> AppBackupEntry:
+        with self._db.connection:
+            cursor = self._db.connection.execute(
+                "INSERT INTO app_backups (package_name, filename, rel_path, sha256, size_bytes, device_serial, created_at, backup_type) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (package_name, filename, rel_path, checksum, size_bytes, serial, now, backup_type),
+            )
+            row_id = cursor.lastrowid
+        self._audit.log(
+            "app_backup",
+            "ok",
+            target=package_name,
+            details=f"Backup {backup_type} guardado en {rel_path} ({size_bytes} bytes)",
+        )
+        return AppBackupEntry(
+            id=int(row_id or 0),
+            package_name=package_name,
+            filename=filename,
+            rel_path=rel_path,
+            sha256=checksum,
+            size_bytes=size_bytes,
+            device_serial=serial,
+            created_at=now,
+            backup_type=backup_type,
+        )
+
     def backup_app(self, serial: str, package_name: str) -> AppBackupEntry | None:
-        """Realiza backup de una aplicación al HDD y lo registra en SQLite sin BLOBs."""
+        """Realiza backup del APK de una aplicación al HDD y lo registra en SQLite sin BLOBs."""
         ok, err = self._check_auth_and_normal(serial)
         if not ok:
             logger.error("backup_app bloqueado: %s", err)
@@ -117,71 +212,84 @@ class DataService:
             self._audit.log("app_backup", "error", target=package_name, details="APK remoto no encontrado")
             return None
 
-        # 2. Descargar APK al directorio de backups temporal/final
+        # 2. Descargar APK con nombre único y escritura atómica
+        backup_dir = self._storage.paths.backup_dir
+        now = _utc_now()
+        filename = self._unique_filename(package_name, serial, "apk")
+        rel_path = f"backups/{filename}"
+        dest_path = backup_dir / filename
+
+        ok_pull, err_pull = self._atomic_write_from_pull(serial, apk_remote, dest_path)
+        if not ok_pull:
+            self._audit.log("app_backup", "error", target=package_name, details=err_pull or "Fallo al descargar APK")
+            return None
+
+        checksum, size_bytes = self._hash_and_size(dest_path)
+        return self._register_backup(
+            package_name, filename, rel_path, checksum, size_bytes, serial, "apk", now
+        )
+
+    # ------------------------------------------------------------------
+    # Backups de datos de aplicación (adb backup)
+    # ------------------------------------------------------------------
+
+    def backup_app_data(self, serial: str, package_name: str) -> AppBackupEntry | None:
+        """Realiza backup de los datos de la aplicación con ``adb backup``.
+
+        Si el dispositivo no soporta ``adb backup``, devuelve ``None`` sin
+        simular datos. El archivo se guarda con nombre único y escritura atómica.
+        """
+        ok, err = self._check_auth_and_normal(serial)
+        if not ok:
+            logger.error("backup_app_data bloqueado: %s", err)
+            return None
+
         backup_dir = self._storage.paths.backup_dir
         backup_dir.mkdir(parents=True, exist_ok=True)
-
-        filename = f"{package_name}_{serial}.apk"
+        now = _utc_now()
+        filename = self._unique_filename(package_name, serial, "data")
+        filename = filename[:-4] + ".ab"  # reemplazar .apk por .ab
+        rel_path = f"backups/{filename}"
         dest_path = backup_dir / filename
         part_path = backup_dir / f"{filename}.part"
 
-        pull_res = self._runner(
-            [self._executable, "-s", serial, "pull", apk_remote, str(part_path)],
-            timeout=60.0,
+        result = self._runner(
+            [self._executable, "-s", serial, "backup", "-f", str(part_path), package_name],
+            timeout=120.0,
         )
-        if not pull_res.ok:
-            if part_path.exists():
-                part_path.unlink(missing_ok=True)
-            self._audit.log("app_backup", "error", target=package_name, details=pull_res.error)
+        if not result.ok:
+            part_path.unlink(missing_ok=True)
+            # El dispositivo puede no soportar adb backup; no es error crítico.
+            logger.warning("adb backup no soportado para %s: %s", package_name, result.error)
+            self._audit.log(
+                "app_backup",
+                "error",
+                target=package_name,
+                details=f"adb backup no soportado: {result.error}",
+            )
             return None
 
-        # Calcular SHA-256 y tamaño por bloques
-        sha256_hash = hashlib.sha256()
-        size_bytes = 0
         try:
-            with open(part_path, "rb") as f:
-                while chunk := f.read(8192 * 1024):
-                    sha256_hash.update(chunk)
-                    size_bytes += len(chunk)
             part_path.rename(dest_path)
         except OSError as exc:
-            if part_path.exists():
-                part_path.unlink(missing_ok=True)
+            part_path.unlink(missing_ok=True)
             self._audit.log("app_backup", "error", target=package_name, details=str(exc))
             return None
 
-        checksum = sha256_hash.hexdigest()
-        rel_path = f"backups/{filename}"
-
-        # Registrar en SQLite
-        import datetime
-        now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-
-        with self._db.connection:
-            cursor = self._db.connection.execute(
-                "INSERT INTO app_backups (package_name, filename, rel_path, sha256, size_bytes, device_serial, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (package_name, filename, rel_path, checksum, size_bytes, serial, now),
-            )
-            row_id = cursor.lastrowid
-
-        self._audit.log("app_backup", "ok", target=package_name, details=f"Backup guardado en {rel_path} ({size_bytes} bytes)")
-        return AppBackupEntry(
-            id=int(row_id or 0),
-            package_name=package_name,
-            filename=filename,
-            rel_path=rel_path,
-            sha256=checksum,
-            size_bytes=size_bytes,
-            device_serial=serial,
-            created_at=now,
+        checksum, size_bytes = self._hash_and_size(dest_path)
+        return self._register_backup(
+            package_name, filename, rel_path, checksum, size_bytes, serial, "data", now
         )
+
+    # ------------------------------------------------------------------
+    # Listado y restauración
+    # ------------------------------------------------------------------
 
     def list_backups(self) -> tuple[AppBackupEntry, ...]:
         """Lista todos los backups registrados en SQLite."""
         try:
             rows = self._db.connection.execute(
-                "SELECT id, package_name, filename, rel_path, sha256, size_bytes, device_serial, created_at "
+                "SELECT id, package_name, filename, rel_path, sha256, size_bytes, device_serial, created_at, backup_type "
                 "FROM app_backups ORDER BY id DESC"
             ).fetchall()
         except Exception:
@@ -197,6 +305,7 @@ class DataService:
                 size_bytes=int(row["size_bytes"]),
                 device_serial=str(row["device_serial"]),
                 created_at=str(row["created_at"]),
+                backup_type=str(row["backup_type"]) if row["backup_type"] else "apk",
             )
             for row in rows
         )
@@ -204,7 +313,7 @@ class DataService:
     def restore_backup(
         self, entry: AppBackupEntry, serial: str, confirmation_text: str
     ) -> bool:
-        """Restaura un backup (instala APK) previa verificación de checksum y confirmación tipada."""
+        """Restaura un backup previa verificación de checksum y confirmación tipada."""
         ok, err = self._check_auth_and_normal(serial)
         if not ok:
             logger.error("restore_backup bloqueado: %s", err)
@@ -215,8 +324,8 @@ class DataService:
             self._audit.log("restore_backup", "error", target=entry.package_name, details="Confirmación tipada incorrecta")
             return False
 
-        # Nota: rel_path es relativo a data_root según convención, ej. 'backups/...'
-        real_path = self._storage.paths.backup_dir.parent / entry.rel_path
+        # rel_path es relativo al data_root (ej. 'backups/archivo.apk')
+        real_path = self._storage.paths.data_root / entry.rel_path
         if not real_path.exists():
             self._audit.log("restore_backup", "error", target=entry.package_name, details="Archivo de backup no encontrado en HDD")
             return False
@@ -231,6 +340,15 @@ class DataService:
             self._audit.log("restore_backup", "error", target=entry.package_name, details="Checksum SHA-256 no coincide")
             return False
 
+        if entry.backup_type == "data":
+            self._audit.log(
+                "restore_backup",
+                "error",
+                target=entry.package_name,
+                details="Restauración de datos (adb restore) no implementada",
+            )
+            return False
+
         # Instalar APK vía adb install
         result = self._runner(
             [self._executable, "-s", serial, "install", "-r", str(real_path)],
@@ -241,8 +359,15 @@ class DataService:
         self._audit.log("restore_backup", res_str, target=entry.package_name, details=details)
         return result.ok
 
+    # ------------------------------------------------------------------
+    # Explorador de archivos
+    # ------------------------------------------------------------------
+
     def explore_list(self, serial: str, remote_path: str) -> tuple[FileMeta, ...]:
-        """Lista archivos y directorios vía adb shell ls -la, sin shell=True."""
+        """Lista archivos y directorios vía adb shell ls -la, sin shell=True.
+
+        El parseo es robusto frente a nombres con espacios y columnas extra.
+        """
         ok, err = self._check_auth_and_normal(serial)
         if not ok:
             return ()
@@ -263,28 +388,37 @@ class DataService:
             line = line.strip()
             if not line or line.startswith("total") or line.startswith("adb:"):
                 continue
-            parts = line.split(maxsplit=8)
-            if len(parts) >= 8:
-                perms = parts[0]
-                size_str = parts[4]
-                name = parts[7]
-                if name in (".", ".."):
-                    continue
-                is_dir = perms.startswith("d")
-                try:
-                    size = int(size_str)
-                except ValueError:
-                    size = 0
-                full_path = f"{remote_path.rstrip('/')}/{name}"
-                files.append(
-                    FileMeta(
-                        name=name,
-                        path=full_path,
-                        is_dir=is_dir,
-                        size=size,
-                        permissions=perms,
-                    )
+            parts = line.split()
+            if len(parts) < 8:
+                continue
+            perms = parts[0]
+            if perms[0] not in "-dl":
+                continue
+            try:
+                size = int(parts[4])
+            except ValueError:
+                size = 0
+            # Ubicar el campo de hora (contiene ':') para saber dónde empieza el nombre.
+            time_idx = None
+            for i in range(5, len(parts)):
+                if ":" in parts[i]:
+                    time_idx = i
+                    break
+            if time_idx is None:
+                continue
+            name = " ".join(parts[time_idx + 1 :])
+            if name in (".", ".."):
+                continue
+            full_path = f"{remote_path.rstrip('/')}/{name}"
+            files.append(
+                FileMeta(
+                    name=name,
+                    path=full_path,
+                    is_dir=perms.startswith("d"),
+                    size=size,
+                    permissions=perms,
                 )
+            )
         return tuple(files)
 
     def pull_file(self, serial: str, remote_path: str, local_path: Path) -> bool:

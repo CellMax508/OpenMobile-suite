@@ -447,7 +447,7 @@ def build_section_view(
         from openmobile.ui.firmware_view import FirmwareView
 
         # Reutilizar DB de home_service para consistencia
-        db: SQLiteAdapter = home_service._audit._db
+        db: SQLiteAdapter = home_service.audit.db
         catalog = FirmwareCatalog(storage, db)
         audit = AuditService(db)
         fastboot = FastbootAdapter()
@@ -459,7 +459,7 @@ def build_section_view(
         from openmobile.services.data_service import DataService
         from openmobile.ui.data_admin_view import DataAdminView
 
-        db_data: SQLiteAdapter = home_service._audit._db
+        db_data: SQLiteAdapter = home_service.audit.db
         audit_data = AuditService(db_data)
         if device_service is None:
             raise ValueError("La sección Administrador de datos requiere un DeviceService")

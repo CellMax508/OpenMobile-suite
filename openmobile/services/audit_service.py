@@ -12,6 +12,11 @@ class AuditService:
     def __init__(self, db: SQLiteAdapter) -> None:
         self._db = db
 
+    @property
+    def db(self) -> SQLiteAdapter:
+        """Adaptador de base de datos subyacente (acceso público, sin atributos privados)."""
+        return self._db
+
     def log(
         self,
         action: str,

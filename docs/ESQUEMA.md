@@ -87,6 +87,32 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action);
 CREATE INDEX IF NOT EXISTS idx_audit_log_result ON audit_log(result);
 ```
 
+### `app_backups` — backups de aplicaciones (ETAPA 6)
+
+```sql
+CREATE TABLE IF NOT EXISTS app_backups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    package_name TEXT NOT NULL,       -- ID del paquete Android
+    filename TEXT NOT NULL,           -- nombre del archivo en HDD (único: paquete_serial_tipo_timestamp)
+    rel_path TEXT NOT NULL,           -- ruta relativa al data_root (convención: backups/...)
+    sha256 TEXT NOT NULL,             -- checksum verificado
+    size_bytes INTEGER NOT NULL,      -- tamaño en bytes
+    device_serial TEXT NOT NULL,      -- dispositivo al que pertenece
+    created_at TEXT NOT NULL,         -- ISO 8601 UTC
+    backup_type TEXT NOT NULL DEFAULT 'apk'   -- 'apk' o 'data'
+);
+
+CREATE INDEX IF NOT EXISTS idx_app_backups_package_name ON app_backups(package_name);
+CREATE INDEX IF NOT EXISTS idx_app_backups_device_serial ON app_backups(device_serial);
+CREATE INDEX IF NOT EXISTS idx_app_backups_sha256 ON app_backups(sha256);
+```
+
+Política de backups (ETAPA 6):
+- Nunca se guardan BLOBs en SQLite: solo ruta relativa al data_root, SHA-256 y tamaño.
+- El archivo se escribe con nombre único (`paquete_serial_tipo_timestamp`) y escritura atómica (`.part` + rename) para evitar sobrescritura y filas huérfanas.
+- `rel_path` se resuelve siempre como `data_root / entry.rel_path` (ej. `backups/com.example.app_SERIAL.apk`).
+- `backup_type` distingue `apk` (backup del APK instalado) de `data` (datos de la app vía `adb backup`, si el dispositivo lo soporta).
+
 ## 5. Extensiones futuras (etapas 3-10)
 
 - `devices` — historial de conexiones USB/ADB/fastboot.

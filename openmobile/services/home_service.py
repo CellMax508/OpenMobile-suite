@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from openmobile.adapters.sqlite_adapter import SQLiteAdapter
 from openmobile.core.audit import AuditEntry
 from openmobile.core.device import DetectedDevice, DeviceSnapshot, ToolStatus
 from openmobile.core.plugin import PluginMetadata
@@ -48,6 +49,16 @@ class HomeService:
         self._plugins = plugins
         self._storage = storage
         self._device_service = device_service
+
+    @property
+    def audit(self) -> AuditService:
+        """Servicio de auditoría (acceso público, sin atributos privados)."""
+        return self._audit
+
+    @property
+    def db(self) -> SQLiteAdapter:
+        """Adaptador de base de datos subyacente (acceso público, sin atributos privados)."""
+        return self._audit.db
 
     def snapshot(self, *, operations_limit: int = 10) -> HomeSnapshot:
         """Devuelve un snapshot con los datos reales disponibles."""

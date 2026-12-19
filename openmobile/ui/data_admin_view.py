@@ -6,8 +6,10 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QFileDialog,
+    QHBoxLayout,
     QInputDialog,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMessageBox,
@@ -16,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from openmobile.core.storage import StorageManager
-from openmobile.services.data_service import AppBackupEntry, DataService
+from openmobile.services.data_service import AppBackupEntry, DataService, FileMeta
 from openmobile.services.device_service import DeviceService
 from openmobile.ui.views import SectionView, _card
 
@@ -39,6 +41,7 @@ class DataAdminView(SectionView):
         self._data_service = data_service
         self._storage = storage
         self._device_service = device_service
+        self._exp_current_path = "/sdcard"
 
         if storage.limited_mode:
             warning = QLabel("Modo limitado: almacenamiento de volumen no disponible.")
@@ -75,39 +78,89 @@ class DataAdminView(SectionView):
         # --- Tarjeta de Explorador de Archivos ---
         exp_card, exp_layout = _card("Explorador de Archivos (adb shell)")
 
-        self.explore_btn = QPushButton("Explorar / Sincronizar Ruta...")
+        exp_nav = QHBoxLayout()
+        self.exp_path_edit = QLineEdit(self._exp_current_path)
+        self.exp_path_edit.setPlaceholderText("Ruta remota (ej. /sdcard)")
+        exp_nav.addWidget(self.exp_path_edit)
+
+        self.exp_go_btn = QPushButton("Ir")
+        exp_nav.addWidget(self.exp_go_btn)
+        exp_layout.addLayout(exp_nav)
+
+        self.explore_btn = QPushButton("Explorar Ruta")
         exp_layout.addWidget(self.explore_btn)
+
+        self.pull_btn = QPushButton("Descargar Seleccionado...")
+        self.pull_btn.setEnabled(False)
+        exp_layout.addWidget(self.pull_btn)
+
+        self.push_btn = QPushButton("Subir Archivo...")
+        self.push_btn.setEnabled(False)
+        exp_layout.addWidget(self.push_btn)
 
         self.exp_list = QListWidget()
         exp_layout.addWidget(self.exp_list)
 
         self.content.addWidget(exp_card)
 
-        if storage.limited_mode:
-            for btn in (self.backup_btn, self.restore_btn, self.install_apk_btn, self.uninstall_btn, self.explore_btn):
-                btn.setEnabled(False)
-        else:
+        limited = storage.limited_mode
+        for btn in (
+            self.backup_btn,
+            self.restore_btn,
+            self.install_apk_btn,
+            self.uninstall_btn,
+            self.explore_btn,
+            self.explore_btn,
+            self.pull_btn,
+            self.push_btn,
+        ):
+            btn.setEnabled(False)
+
+        if not limited:
             self._load_backups()
+            for btn in (
+                self.backup_btn,
+                self.install_apk_btn,
+                self.uninstall_btn,
+                self.explore_btn,
+                self.pull_btn,
+                self.push_btn,
+            ):
+                btn.setEnabled(True)
 
         self.backup_btn.clicked.connect(self._on_backup_app)
-        self.backups_list.itemSelectionChanged.connect(lambda: self.restore_btn.setEnabled(bool(self.backups_list.selectedItems())))
+        self.backups_list.itemSelectionChanged.connect(
+            lambda: self.restore_btn.setEnabled(
+                not limited and bool(self.backups_list.selectedItems())
+            )
+        )
         self.restore_btn.clicked.connect(self._on_restore)
         self.install_apk_btn.clicked.connect(self._on_install_apk)
         self.uninstall_btn.clicked.connect(self._on_uninstall)
         self.explore_btn.clicked.connect(self._on_explore)
+        self.exp_go_btn.clicked.connect(self._on_explore_go)
+        self.exp_list.itemSelectionChanged.connect(
+            lambda: self.pull_btn.setEnabled(
+                not limited and bool(self.exp_list.selectedItems())
+            )
+        )
+        self.pull_btn.clicked.connect(self._on_pull_file)
+        self.push_btn.clicked.connect(self._on_push_file)
 
     def _get_active_serial(self) -> str | None:
         snapshot = self._device_service.snapshot
         connected = [d for d in snapshot.devices if d.transport == "adb" and d.serial]
         if connected:
             return connected[0].serial
-        # Fallback si hay un serial ingresado o para tests
         return None
 
     def _load_backups(self) -> None:
         self.backups_list.clear()
         for entry in self._data_service.list_backups():
-            item = QListWidgetItem(f"{entry.package_name} · {entry.created_at} · {entry.size_bytes} bytes")
+            tipo = entry.backup_type
+            item = QListWidgetItem(
+                f"[{tipo}] {entry.package_name} · {entry.created_at} · {entry.size_bytes} bytes"
+            )
             item.setData(1000, entry)
             self.backups_list.addItem(item)
 
@@ -159,6 +212,7 @@ class DataAdminView(SectionView):
         success = self._data_service.restore_backup(entry, serial, confirm)
         if success:
             QMessageBox.information(self, "Éxito", "Restauración completada correctamente.")
+            self._load_backups()
         else:
             QMessageBox.critical(self, "Error", "Fallo la restauración. Verifique checksum o logs.")
 
@@ -213,12 +267,74 @@ class DataAdminView(SectionView):
             if not ok or not serial:
                 return
 
-        path_str, ok = QInputDialog.getText(self, "Explorador ADB", "Ruta remota:", text="/sdcard")
+        path_str, ok = QInputDialog.getText(self, "Explorador ADB", "Ruta remota:", text=self._exp_current_path)
         if not ok or not path_str.strip():
             return
 
+        self._exp_current_path = path_str.strip()
+        self.exp_path_edit.setText(self._exp_current_path)
+        self._refresh_explorer(serial)
+
+    def _on_explore_go(self) -> None:
+        serial = self._get_active_serial()
+        if not serial:
+            serial, ok = QInputDialog.getText(self, "Dispositivo", "Ingrese el número de serie ADB:")
+            if not ok or not serial:
+                return
+        self._exp_current_path = self.exp_path_edit.text().strip() or "/sdcard"
+        self._refresh_explorer(serial)
+
+    def _refresh_explorer(self, serial: str) -> None:
         self.exp_list.clear()
-        files = self._data_service.explore_list(serial, path_str.strip())
+        files = self._data_service.explore_list(serial, self._exp_current_path)
         for f in files:
             t = "[DIR]" if f.is_dir else "[FILE]"
-            self.exp_list.addItem(f"{t} {f.name} ({f.size} bytes) · {f.permissions}")
+            item = QListWidgetItem(f"{t} {f.name} ({f.size} bytes) · {f.permissions}")
+            item.setData(1000, f)
+            self.exp_list.addItem(item)
+
+    def _on_pull_file(self) -> None:
+        items = self.exp_list.selectedItems()
+        if not items:
+            return
+        f: FileMeta = items[0].data(1000)
+
+        serial = self._get_active_serial()
+        if not serial:
+            serial, ok = QInputDialog.getText(self, "Dispositivo", "Ingrese el número de serie ADB:")
+            if not ok or not serial:
+                return
+
+        local_path, _ = QFileDialog.getSaveFileName(self, "Guardar archivo", f.name)
+        if not local_path:
+            return
+
+        ok = self._data_service.pull_file(serial, f.path, Path(local_path))
+        if ok:
+            QMessageBox.information(self, "Éxito", f"Archivo descargado en {local_path}")
+        else:
+            QMessageBox.critical(self, "Error de ADB", "No se pudo descargar el archivo.")
+
+    def _on_push_file(self) -> None:
+        serial = self._get_active_serial()
+        if not serial:
+            serial, ok = QInputDialog.getText(self, "Dispositivo", "Ingrese el número de serie ADB:")
+            if not ok or not serial:
+                return
+
+        local_path, _ = QFileDialog.getOpenFileName(self, "Seleccionar archivo para subir", "", "Todos (*.*)")
+        if not local_path:
+            return
+
+        remote_path, ok = QInputDialog.getText(
+            self, "Ruta remota destino", "Ruta en el dispositivo:", text=f"{self._exp_current_path}/"
+        )
+        if not ok or not remote_path.strip():
+            return
+
+        ok_push = self._data_service.push_file(serial, Path(local_path), remote_path.strip())
+        if ok_push:
+            QMessageBox.information(self, "Éxito", "Archivo subido correctamente.")
+            self._refresh_explorer(serial)
+        else:
+            QMessageBox.critical(self, "Error de ADB", "No se pudo subir el archivo.")

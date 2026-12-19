@@ -41,6 +41,47 @@ aclara que no muestra datos simulados. En modo limitado, las secciones que
 dependen del HDD (Firmware, Administrador de datos, Electrónica) muestran además
 un aviso de que no están disponibles.
 
+## 4. Administrador de datos (ETAPA 6)
+
+La sección **Administrador de datos** (clave `data`) se construye desde
+`openmobile.ui.data_admin_view.DataAdminView` y ofrece tres tarjetas:
+
+### Backups y Restauración de Aplicaciones
+
+- **Crear Backup de App...:** lista paquetes instalados (`adb shell pm list
+  packages`) y respalda el APK seleccionado al HDD en `backups/`, con nombre
+  único (`paquete_serial_apk_<timestamp>.apk`) y escritura atómica (`.part` +
+  rename). El archivo nunca se sobrescribe: cada backup genera una fila nueva en
+  `app_backups` con ruta relativa, SHA-256, tamaño, fecha, dispositivo y tipo.
+- **Restaurar Backup Seleccionado:** requiere confirmación tipada
+  (`RESTAURAR <paquete>`), verifica el checksum SHA-256 antes de instalar y
+  bloquea si el archivo no existe en HDD o el checksum no coincide.
+- En modo limitado, la tarjeta se deshabilita por completo.
+
+### Gestión de Aplicaciones (APK)
+
+- **Instalar APK en Dispositivo...:** `adb install -r <archivo>` mostrando el
+  error real de ADB si falla.
+- **Desinstalar Paquete...:** `adb uninstall <paquete>` con confirmación tipada
+  (`DESINSTALAR <paquete>`).
+- En modo limitado, ambas acciones se deshabilitan.
+
+### Explorador de Archivos (adb shell)
+
+- Navega por rutas remotas (`adb shell ls -la`), con parseo robusto que soporta
+  nombres con espacios y columnas extra (SELinux).
+- **Descargar Seleccionado:** `adb pull` de un archivo remoto a una ruta local
+  elegida por el usuario.
+- **Subir Archivo:** `adb push` de un archivo local a una ruta remota elegida.
+- En modo limitado, el explorador se deshabilita.
+
+### Modo limitado
+
+Cuando el HDD no está disponible, la vista muestra un `QLabel` con
+`objectName="LimitedWarning"` y el texto «Modo limitado: almacenamiento de
+volumen no disponible», y todas las acciones de backup, restauración, APKs y
+explorador quedan deshabilitadas.
+
 ## 4. Configuración
 
 Muestra el modo de almacenamiento (normal o limitado), las rutas reales del
