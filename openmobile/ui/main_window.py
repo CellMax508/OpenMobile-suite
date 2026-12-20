@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 
 from openmobile.core.sections import SECTIONS
 from openmobile.core.storage import StorageManager
+from openmobile.plugins.manager import PluginManager
 from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.theme import DARK_THEME
@@ -29,12 +30,14 @@ class MainWindow(QMainWindow):
         storage: StorageManager,
         home_service: HomeService,
         device_service: DeviceService | None = None,
+        plugin_manager: PluginManager | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._storage = storage
         self._home_service = home_service
         self._device_service = device_service
+        self._plugin_manager = plugin_manager
 
         self.setWindowTitle("OpenMobile Suite")
         self.resize(1280, 820)
@@ -85,6 +88,7 @@ class MainWindow(QMainWindow):
                 home_service,
                 storage,
                 device_service=self._device_service,
+                plugin_manager=self._plugin_manager,
             )
             self.views.append(view)
             self.stack.addWidget(view)
@@ -103,6 +107,22 @@ class MainWindow(QMainWindow):
         self.nav_list.currentRowChanged.connect(self._on_nav_changed)
         self._refresh_banner()
         self.nav_list.setCurrentRow(0)
+
+        # Cuando el gestor de plugins cambia (install/remove/reload desde
+        # SettingsView), refrescar Inicio y VendorLabView sin recrear MainWindow.
+        if self._plugin_manager is not None:
+            self._plugin_manager.plugins_changed.connect(self._on_plugins_changed)
+
+    def _on_plugins_changed(self) -> None:
+        """Refresca las vistas que dependen de los plugins (Inicio y VendorLabView)."""
+        home = self.views[0]
+        if isinstance(home, HomeView):
+            home.reload()
+        vendor_lab = next(
+            (v for v in self.views if type(v).__name__ == "VendorLabView"), None
+        )
+        if vendor_lab is not None and hasattr(vendor_lab, "_reload_plugins"):
+            vendor_lab._reload_plugins()
 
     def _on_nav_changed(self, index: int) -> None:
         if index < 0 or index >= len(self.views):

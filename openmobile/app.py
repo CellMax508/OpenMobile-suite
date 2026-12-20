@@ -95,6 +95,10 @@ class OpenMobileApp:
         self._device_service.start()
         logger.info("Servicio de detección de dispositivos iniciado")
 
+        # Wire el servicio de auditoría en el gestor de plugins para que install /
+        # remove / reload queden registrados (se crea después de los plugins).
+        self._plugins._audit = self._audit
+
         # 8. UI.
         home = HomeService(
             self._audit, self._plugins, self._storage, device_service=self._device_service
@@ -127,7 +131,12 @@ class OpenMobileApp:
 
         self._app.setPalette(dark_palette)
 
-        self._window = MainWindow(self._storage, home, device_service=self._device_service)
+        self._window = MainWindow(
+            self._storage,
+            home,
+            device_service=self._device_service,
+            plugin_manager=self._plugins,
+        )
         self._window.show()
 
         exit_code = self._app.exec()

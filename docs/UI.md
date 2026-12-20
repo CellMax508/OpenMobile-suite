@@ -248,9 +248,10 @@ Muestra:
   `openmobile.plugins` que exponga `PLUGIN` (instancia de `VendorPlugin`).
 - **Tarjeta de detalle por plugin:** título (`display_name` + `plugin_id`),
   descripción, fabricantes, capacidades, prueba de detección con propiedades
-  `getprop` editables, fuentes oficiales de firmware (solo URLs de consulta,
-  sin descargas), notas del fabricante e información de particiones/modo
-  fastboot (referencia).
+  `getprop` u opciones USB editables (para Apple/iPhone se utiliza detección por
+  VID USB `05ac` con selector VID/PID en lugar de `getprop`), fuentes oficiales de
+  firmware (solo URLs de consulta, sin descargas), notas del fabricante e
+  información de particiones/modo fastboot (referencia).
 - **Prueba de detección:** el usuario puede editar las propiedades del
   dispositivo y pulsar "¿Este plugin detecta este dispositivo?". El resultado
   se muestra con color (verde = detectado, rojo = no detectado).

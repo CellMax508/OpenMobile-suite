@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
+    QFileDialog,
     QFrame,
     QGridLayout,
     QLabel,
@@ -22,6 +25,7 @@ from openmobile.core.device import (
 )
 from openmobile.core.sections import SECTIONS, Section
 from openmobile.core.storage import StorageManager
+from openmobile.plugins.manager import PluginManager
 from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 
@@ -361,15 +365,21 @@ class DevicesView(SectionView):
 
 
 class SettingsView(SectionView):
-    """Configuración: rutas reales de almacenamiento y versión."""
+    """Configuración: rutas de almacenamiento, versión y plugins de fabricante (usuario)."""
 
-    def __init__(self, storage: StorageManager, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        storage: StorageManager,
+        plugin_manager: PluginManager | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(
             "Configuración",
-            "Rutas de almacenamiento y datos de la aplicación.",
+            "Rutas de almacenamiento, datos de la aplicación y plugins de fabricante.",
             parent,
         )
         self._storage = storage
+        self._plugin_manager = plugin_manager or PluginManager()
 
         storage_card, storage_layout = _card("Almacenamiento híbrido (NVMe / HDD)")
         self.storage_state_label = QLabel()
@@ -382,6 +392,8 @@ class SettingsView(SectionView):
         self.paths_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         storage_layout.addWidget(self.paths_label)
         self.content.addWidget(storage_card)
+
+        self._build_plugin_card()
 
         about_card, about_layout = _card("Acerca de")
         version = QLabel(f"OpenMobile Suite {__version__} · Licencia GPL-3.0-only")
@@ -401,7 +413,7 @@ class SettingsView(SectionView):
         self.refresh()
 
     def refresh(self) -> None:
-        """Actualiza las rutas y el estado del almacenamiento."""
+        """Actualiza las rutas, el estado del almacenamiento y el listado de plugins."""
         if self._storage.limited_mode:
             self.storage_state_label.setText("Modo limitado (HDD no disponible)")
         else:
@@ -421,12 +433,198 @@ class SettingsView(SectionView):
         ]
         self.paths_label.setText("\n".join(lines))
 
+        self._reload_plugin_list()
+
+    # ------------------------------------------------------------------
+    # Tarjeta de plugins de fabricante (usuario)
+    # ------------------------------------------------------------------
+
+    def _build_plugin_card(self) -> None:
+        card, layout = _card("Plugins de fabricante (usuario)")
+
+        # Directorio de usuario y conteo.
+        self._plugin_dir_label = QLabel()
+        self._plugin_dir_label.setObjectName("MutedLabel")
+        self._plugin_dir_label.setWordWrap(True)
+        layout.addWidget(self._plugin_dir_label)
+
+        self._plugin_count_label = QLabel()
+        self._plugin_count_label.setObjectName("ValueLabel")
+        layout.addWidget(self._plugin_count_label)
+
+        # Lista de plugins con origen y estado/error.
+        self._plugin_list = QListWidget()
+        self._plugin_list.setObjectName("DataList")
+        self._plugin_list.setMaximumHeight(160)
+        layout.addWidget(self._plugin_list)
+
+        # Mensaje de error (no modales).
+        self._plugin_error_label = QLabel()
+        self._plugin_error_label.setObjectName("MutedLabel")
+        self._plugin_error_label.setWordWrap(True)
+        self._plugin_error_label.setStyleSheet("color: #ffb3b3;")
+        self._plugin_error_label.setVisible(False)
+        layout.addWidget(self._plugin_error_label)
+
+        # Botones de gestión.
+        buttons_layout = QGridLayout()
+        buttons_layout.setSpacing(6)
+
+        self._install_button = QPushButton("Instalar plugin...")
+        self._install_button.setObjectName("PrimaryButton")
+        self._install_button.clicked.connect(self._on_install_plugin)
+        buttons_layout.addWidget(self._install_button, 0, 0)
+
+        self._remove_button = QPushButton("Eliminar plugin de usuario")
+        self._remove_button.clicked.connect(self._on_remove_plugin)
+        buttons_layout.addWidget(self._remove_button, 0, 1)
+
+        self._reload_button = QPushButton("Recargar")
+        self._reload_button.clicked.connect(self._on_reload_plugins)
+        buttons_layout.addWidget(self._reload_button, 1, 0)
+
+        self._template_button = QPushButton("Crear plantilla de ejemplo")
+        self._template_button.clicked.connect(self._on_create_template)
+        buttons_layout.addWidget(self._template_button, 1, 1)
+
+        self._open_folder_button = QPushButton("Abrir carpeta")
+        self._open_folder_button.clicked.connect(self._on_open_folder)
+        buttons_layout.addWidget(self._open_folder_button, 2, 0)
+
+        layout.addLayout(buttons_layout)
+        self.content.addWidget(card)
+
+    def _reload_plugin_list(self) -> None:
+        self._plugin_list.clear()
+        self._plugin_dir_label.setText(f"Directorio de plugins: {self._plugin_manager.user_dir}")
+
+        internal = self._plugin_manager.builtin_plugins()
+        user = self._plugin_manager.user_plugins()
+        self._plugin_count_label.setText(
+            f"Cargados: {len(internal)} internos · {len(user)} de usuario"
+        )
+
+        details = self._plugin_manager.plugin_details()
+        for info in details:
+            origin_tag = "interno" if info.origin == "built-in" else "usuario"
+            self._plugin_list.addItem(
+                f"{info.display_name} ({info.plugin_id}) · {origin_tag}"
+            )
+
+        # Errores de plugins de usuario (si los hay).
+        errors = self._plugin_manager.errors
+        if errors:
+            self._plugin_error_label.setVisible(True)
+            self._plugin_error_label.setText("Errores de carga: " + " · ".join(errors))
+        else:
+            self._plugin_error_label.setVisible(False)
+
+    def _show_plugin_error(self, message: str) -> None:
+        self._plugin_error_label.setVisible(True)
+        self._plugin_error_label.setText(message)
+
+    def _hide_plugin_error(self) -> None:
+        self._plugin_error_label.setVisible(False)
+
+    def _on_install_plugin(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        self._hide_plugin_error()
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Seleccionar plugin de fabricante",
+            str(self._plugin_manager.user_dir.parent),
+            "Plugins de fabricante (*.py);;Todos los archivos (*)",
+        )
+        if not path:
+            return
+        self._plugin_manager.install(path)
+        errors = self._plugin_manager.errors
+        if errors:
+            self._show_plugin_error("Error al instalar: " + errors[-1])
+        else:
+            self._hide_plugin_error()
+            self._reload_plugin_list()
+            self._notify_plugins_changed()
+
+    def _on_remove_plugin(self) -> None:
+        self._hide_plugin_error()
+        current = self._plugin_list.currentItem()
+        if current is None:
+            self._show_plugin_error("Selecciona un plugin de usuario para eliminar.")
+            return
+        text = current.text()
+        # Extraer plugin_id del item "Nombre (id) · origen"
+        try:
+            plugin_id = text.split("(")[1].split(")")[0]
+        except IndexError:
+            self._show_plugin_error("No se pudo identificar el plugin seleccionado.")
+            return
+        self._plugin_manager.remove(plugin_id)
+        errors = self._plugin_manager.errors
+        if errors:
+            self._show_plugin_error("Error al eliminar: " + errors[-1])
+        else:
+            self._hide_plugin_error()
+            self._reload_plugin_list()
+            self._notify_plugins_changed()
+
+    def _on_reload_plugins(self) -> None:
+        self._hide_plugin_error()
+        self._plugin_manager.reload()
+        errors = self._plugin_manager.errors
+        if errors:
+            self._show_plugin_error("Error al recargar: " + " · ".join(errors))
+        else:
+            self._hide_plugin_error()
+        self._reload_plugin_list()
+        self._notify_plugins_changed()
+
+    def _on_create_template(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        self._hide_plugin_error()
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Guardar plantilla de plugin de ejemplo",
+            str(self._plugin_manager.user_dir / "example_vendor.py"),
+            "Python (*.py)",
+        )
+        if not path:
+            return
+        try:
+            self._plugin_manager.create_example_template(path)
+        except OSError:
+            self._show_plugin_error(f"No se pudo escribir la plantilla en {path}.")
+            return
+        self._hide_plugin_error()
+        self._reload_plugin_list()
+        self._notify_plugins_changed()
+
+    def _on_open_folder(self) -> None:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        folder = self._plugin_manager.user_dir
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            self._show_plugin_error(f"No se pudo crear la carpeta {folder}.")
+            return
+        url = QUrl.fromLocalFile(str(folder))
+        QDesktopServices.openUrl(url)
+
+    def _notify_plugins_changed(self) -> None:
+        """Notifica a las vistas que dependen de los plugins (Inicio y VendorLabView)."""
+        self._plugin_manager.plugins_changed.emit()
+
 
 def build_section_view(
     section: Section,
     home_service: HomeService,
     storage: StorageManager,
     device_service: DeviceService | None = None,
+    plugin_manager: PluginManager | None = None,
 ) -> QWidget:
     """Construye la vista correspondiente a una sección."""
     if section.key == "home":
@@ -478,7 +676,7 @@ def build_section_view(
     if section.key == "vendor_lab":
         from openmobile.ui.vendor_lab_view import VendorLabView
 
-        return VendorLabView(section, home_service, storage)
+        return VendorLabView(section, home_service, storage, plugin_manager=plugin_manager)
     if section.key == "electronics":
         from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.services.audit_service import AuditService

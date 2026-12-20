@@ -14,6 +14,7 @@ from openmobile.plugins.manager import PluginManager
 from openmobile.plugins.motorola import MotorolaPlugin
 from openmobile.plugins.pixel import PixelPlugin
 from openmobile.services.audit_service import AuditService
+from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.vendor_lab_view import PluginCard, VendorLabView
 
@@ -21,7 +22,10 @@ VENDOR_LAB_SECTION = Section(
     key="vendor_lab",
     title="Laboratorio multimarca",
     stage="7",
-    description="Plugins por fabricante: Motorola, Samsung, Xiaomi, Pixel, OnePlus, OPPO, Sony y Nothing.",
+    description=(
+        "Plugins por fabricante: Motorola, Samsung, Xiaomi, Pixel, OnePlus, "
+        "OPPO, Sony, Nothing y Apple/iPhone."
+    ),
 )
 
 
@@ -285,6 +289,161 @@ def test_vendor_lab_switch_cards_a_to_b_to_a(
     assert detect_button is not None
     qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
     assert "DETECTADO" in card_a_again._detect_result.text()
+
+
+# ------------------------------------------------------------------
+# Pruebas de PluginCard: detección USB y prefill con dispositivo real
+# ------------------------------------------------------------------
+
+
+def test_plugin_card_usb_detection_section_for_apple(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """La tarjeta de Apple muestra sección USB VID/PID (sin getprop)."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    card = None
+    for index in range(view._plugins_list.count()):
+        if "Apple" in view._plugins_list.item(index).text():
+            view._plugins_list.setCurrentRow(index)
+            card = view._detail_stack.currentWidget()
+            break
+    assert card is not None
+
+    # Campos USB presentes y campos getprop ausentes.
+    assert "usb.vendor_id" in card._usb_edits
+    assert "usb.product_id" in card._usb_edits
+    assert "ro.product.manufacturer" not in card._edits
+
+    # Rellenar VID Apple y detectar.
+    card._usb_edits["usb.vendor_id"].setText("05ac")
+    detect_button = card.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+    assert "DETECTADO" in card._detect_result.text()
+
+
+def test_plugin_card_passes_usb_fields_to_detect(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Al hacer clic, detect() recibe usb.vendor_id / usb.product_id."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    card = None
+    for index in range(view._plugins_list.count()):
+        if "Apple" in view._plugins_list.item(index).text():
+            view._plugins_list.setCurrentRow(index)
+            card = view._detail_stack.currentWidget()
+            break
+    assert card is not None
+
+    card._usb_edits["usb.vendor_id"].setText("0x05ac")
+    card._usb_edits["usb.product_id"].setText("12a8")
+
+    detect_button = card.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+
+    assert "DETECTADO" in card._detect_result.text()
+
+
+def test_plugin_card_android_getprop_detection_unchanged(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Los plugins Android siguen detectando por getprop (no se rompen)."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    # Pixel usa detección getprop.
+    card = None
+    for index in range(view._plugins_list.count()):
+        if "Pixel" in view._plugins_list.item(index).text():
+            view._plugins_list.setCurrentRow(index)
+            card = view._detail_stack.currentWidget()
+            break
+    assert card is not None
+
+    # Sin campos USB en tarjeta Android.
+    assert "usb.vendor_id" not in card._usb_edits
+    assert "ro.product.manufacturer" in card._edits
+
+    card._edits["ro.product.manufacturer"].setText("Google")
+    card._edits["ro.product.model"].setText("Pixel 8")
+
+    detect_button = card.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+    assert "DETECTADO" in card._detect_result.text()
+
+
+def test_prefill_from_usb_apple_device_fills_usb_fields(
+    qtbot, tmp_storage: StorageManager
+) -> None:
+    """Un dispositivo USB real de Apple prellena vendor_id/product_id en la tarjeta."""
+    view = _build_view(qtbot, VENDOR_LAB_SECTION, tmp_storage)
+
+    apple_card = None
+    for index in range(view._plugins_list.count()):
+        if "Apple" in view._plugins_list.item(index).text():
+            view._plugins_list.setCurrentRow(index)
+            apple_card = view._detail_stack.currentWidget()
+            break
+    assert apple_card is not None
+
+    apple_card.prefill_from_properties(
+        {
+            "ro.product.manufacturer": "Apple",
+            "usb.vendor_id": "05ac",
+            "usb.product_id": "12a8",
+        }
+    )
+    assert apple_card._usb_edits["usb.vendor_id"].text() == "05ac"
+    assert apple_card._usb_edits["usb.product_id"].text() == "12a8"
+    # Tarjeta USB no rellena campos getprop (no existen en la tarjeta de Apple).
+    assert "ro.product.manufacturer" not in apple_card._edits
+
+
+# ------------------------------------------------------------------
+# Pruebas de DeviceService: VID 05ac (Apple) se muestra en USB
+# ------------------------------------------------------------------
+
+
+def test_device_service_shows_usb_apple_device(
+    tmp_storage: StorageManager, device_service: DeviceService, monkeypatch
+) -> None:
+    """Un dispositivo USB Apple (VID 05ac) se detecta con TRANSPORT_USB."""
+    from openmobile.core.device import UsbDeviceInfo, UsbListing
+
+    def fake_list_devices(include_serial=False):
+        return UsbListing(
+            devices=(
+                UsbDeviceInfo(
+                    vendor_id="05ac",
+                    product_id="12a8",
+                    manufacturer="Apple Inc.",
+                    product="iPhone",
+                    serial=None,
+                    bus="1",
+                    device_number="5",
+                ),
+            ),
+            error=None,
+        )
+
+    monkeypatch.setattr(device_service._usb, "list_devices", fake_list_devices)
+    snapshot = device_service.scan()
+    usb_devices = [d for d in snapshot.devices if d.transport == "usb"]
+    assert len(usb_devices) == 1
+    assert usb_devices[0].vendor_id == "05ac"
+    assert usb_devices[0].product_id == "12a8"
+    assert usb_devices[0].manufacturer == "Apple Inc."
+
+
+def test_device_service_is_not_android_vendor_for_05ac(tmp_storage: StorageManager):
+    """is_android_vendor("05ac") es False (Apple no es Android)."""
+    from openmobile.core.vendors import is_android_vendor
+
+    assert is_android_vendor("05ac") is False
+    assert is_android_vendor("04e8") is True  # Samsung sigue siendo Android
 
 
 # ------------------------------------------------------------------

@@ -31,6 +31,13 @@ ANDROID_VENDOR_IDS: dict[str, str] = {
     "2e79": "HMD Global",
 }
 
+# Fabricantes no Android identificables por VID USB. El VID de Apple (05ac)
+# vive en esta tabla separada para que is_android_vendor("05ac") siga
+# devolviendo False y no rompa el filtrado USB de Android.
+APPLE_VENDOR_IDS: dict[str, str] = {
+    "05ac": "Apple",
+}
+
 
 def normalize_vendor_id(vendor_id: str | None) -> str | None:
     """Normaliza un VID USB a cuatro dígitos hexadecimales en minúsculas."""
@@ -47,9 +54,16 @@ def vendor_for_id(vendor_id: str | None) -> str | None:
     normalized = normalize_vendor_id(vendor_id)
     if normalized is None:
         return None
-    return ANDROID_VENDOR_IDS.get(normalized)
+    return ANDROID_VENDOR_IDS.get(normalized) or APPLE_VENDOR_IDS.get(normalized)
 
 
 def is_android_vendor(vendor_id: str | None) -> bool:
-    """Indica si el VID pertenece a un fabricante Android conocido."""
-    return vendor_for_id(vendor_id) is not None
+    """Indica si el VID pertenece a un fabricante Android conocido.
+
+    Apple (05ac) se resuelve en ``vendor_for_id`` pero NO se considera Android:
+    los dispositivos Apple USB pasan el filtrado de Android.
+    """
+    normalized = normalize_vendor_id(vendor_id)
+    if normalized is None:
+        return False
+    return normalized in ANDROID_VENDOR_IDS

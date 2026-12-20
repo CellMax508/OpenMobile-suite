@@ -25,7 +25,7 @@ El paquete `openmobile/` se organiza en cinco capas:
 | `services` | Casos de uso y lógica de aplicación que coordinan capas inferiores. | `services/` |
 | `core` | Dominio y modelos de negocio, entidades, valores, reglas de negocio. | `core/` |
 | `adapters` | Adaptadores a sistemas externos: ADB, fastboot, SQLite, filesystem, plugins. | `adapters/` |
-| `plugins` | Plugins de fabricante (`VendorPlugin`): Motorola, Samsung, Xiaomi, Pixel, OnePlus, OPPO, Sony, Nothing. | `plugins/` |
+| `plugins` | Plugins de fabricante (`VendorPlugin`): Motorola, Samsung, Xiaomi, Pixel, OnePlus, OPPO, Sony, Nothing y Apple/iPhone (9 plugins). | `plugins/` |
 
 ### Principios de capas
 
@@ -201,6 +201,14 @@ y usa `openmobile.services.service_center_service.ServiceCenterService` para la 
   Detecta Nothing Phone por `ro.product.manufacturer`/`ro.product.brand`,
   modelos `Phone (1)`/`(2)`/`(2a)`/`(3)` o codenames spacewar/pong/pacman/tetris.
   Fuentes: soporte oficial de Nothing.
+- `plugins/apple.py`: `ApplePlugin` (`PLUGIN = ApplePlugin()`). Detecta Apple/iPhone
+  por `ro.product.manufacturer`/`ro.product.brand` == "apple" O por VID USB
+  `05ac` (case-insensitive, con o sin `0x`) de `usb.vendor_id`, o la combinación
+  `usb.vendor_id:usb.product_id` cuyo VID sea `05ac`. No ejecuta comandos de
+  hardware. Fuentes: solo URLs oficiales de Apple de consulta (sin descargas,
+  sin checksums y sin URLs directas de IPSW inventados). La suite no flashea ni
+  restaura iPhones; es una tarjeta informativa con guía de recuperación y aviso
+  de que Apple no permite desbloqueo genérico de bootloader.
 - `ui/vendor_lab_view.py`: `VendorLabView` (clave `vendor_lab`). Lista los
   plugins cargados, muestra metadatos y capacidades, permite probar la detección
   con propiedades getprop editables, y muestra fuentes oficiales y notas del

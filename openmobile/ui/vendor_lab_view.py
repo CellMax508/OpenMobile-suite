@@ -85,6 +85,9 @@ class PluginCard(QFrame):
         metadata = plugin.metadata
         self._limited_mode = limited_mode
         self._edits: dict[str, QLineEdit] = {}
+        self._usb_edits: dict[str, QLineEdit] = {}
+        self._detect_button: QPushButton | None = None
+        self._detect_result: QLabel | None = None
         self.setObjectName("Card")
 
         outer = QVBoxLayout(self)
@@ -110,22 +113,54 @@ class PluginCard(QFrame):
         caps.setWordWrap(True)
         outer.addWidget(caps)
 
-        # --- Detección con propiedades ---
-        detect_card, detect_layout = _card("Probar detección (propiedades getprop)")
-        for prop in _DETECT_PROPS:
-            # Defaults vacíos: nunca autocompletar con el vendor del plugin.
-            row = PropertyRow(prop, "")
-            self._edits[prop] = row.value
-            detect_layout.addWidget(row)
-        self._detect_button = QPushButton("¿Este plugin detecta este dispositivo?")
-        self._detect_result = QLabel("")
-        self._detect_result.setObjectName("MutedLabel")
-        self._detect_result.setWordWrap(True)
-        detect_layout.addWidget(self._detect_button)
-        detect_layout.addWidget(self._detect_result)
-        outer.addWidget(detect_card)
+        # --- Detección con propiedades getprop (solo si el plugin tiene "detect") ---
+        capabilities = set(metadata.capabilities)
+        self._has_getprop_detection = "detect" in capabilities
+        self._has_usb_detection = "detect_usb" in capabilities
 
-        self._detect_button.clicked.connect(self.run_detection)
+        if self._has_getprop_detection:
+            detect_card, detect_layout = _card("Probar detección (propiedades getprop)")
+            for prop in _DETECT_PROPS:
+                row = PropertyRow(prop, "")
+                self._edits[prop] = row.value
+                detect_layout.addWidget(row)
+            self._detect_button = QPushButton("¿Este plugin detecta este dispositivo?")
+            self._detect_result = QLabel("")
+            self._detect_result.setObjectName("MutedLabel")
+            self._detect_result.setWordWrap(True)
+            detect_layout.addWidget(self._detect_button)
+            detect_layout.addWidget(self._detect_result)
+            outer.addWidget(detect_card)
+            self._detect_button.clicked.connect(self.run_detection)
+        elif self._has_usb_detection:
+            detect_card, detect_layout = _card("Probar detección (USB VID/PID)")
+            note = QLabel(
+                "El iPhone no expone propiedades getprop ni acepta ADB/fastboot. "
+                "Detecta por Vendor ID USB de Apple (05ac), con o sin Product ID."
+            )
+            note.setObjectName("MutedLabel")
+            note.setWordWrap(True)
+            detect_layout.addWidget(note)
+            vendor_row = PropertyRow("usb.vendor_id", "")
+            product_row = PropertyRow("usb.product_id", "")
+            combo_row = PropertyRow("usb.vendor_id:usb.product_id", "")
+            self._usb_edits["usb.vendor_id"] = vendor_row.value
+            self._usb_edits["usb.product_id"] = product_row.value
+            self._usb_edits["usb.vendor_id:usb.product_id"] = combo_row.value
+            detect_layout.addWidget(vendor_row)
+            detect_layout.addWidget(product_row)
+            detect_layout.addWidget(combo_row)
+            self._detect_button = QPushButton("¿Este plugin detecta este dispositivo?")
+            self._detect_result = QLabel("")
+            self._detect_result.setObjectName("MutedLabel")
+            self._detect_result.setWordWrap(True)
+            detect_layout.addWidget(self._detect_button)
+            detect_layout.addWidget(self._detect_result)
+            outer.addWidget(detect_card)
+            self._detect_button.clicked.connect(self.run_detection)
+        else:
+            self._detect_button = None
+            self._detect_result = None
 
         # --- Fuentes de firmware ---
         sources_card, sources_layout = _card("Fuentes oficiales de firmware (consulta)")
@@ -165,7 +200,8 @@ class PluginCard(QFrame):
         outer.addStretch(1)
 
         # La detección es en memoria y no requiere volumen: siempre habilitada.
-        self._detect_button.setEnabled(True)
+        if self._detect_button is not None:
+            self._detect_button.setEnabled(True)
         # Fuentes, notas y particiones son solo lectura de referencia.
         self._sources_list.setEnabled(True)
         self._notices_edit.setEnabled(True)
@@ -181,10 +217,17 @@ class PluginCard(QFrame):
             value = edit.text().strip()
             if value:
                 result[prop] = value
+        if self._has_usb_detection:
+            for key, edit in self._usb_edits.items():
+                value = edit.text().strip()
+                if value:
+                    result[key] = value
         return result
 
     def run_detection(self) -> None:
         detected = self._plugin.detect(self.properties())
+        if self._detect_result is None:
+            return
         if detected:
             self._detect_result.setText(
                 f"DETECTADO: {self._plugin.metadata.display_name} aplica a este dispositivo."
@@ -202,23 +245,33 @@ class PluginCard(QFrame):
             edit = self._edits.get(prop)
             if edit is not None and not edit.text().strip():
                 edit.setText(value)
+        if self._has_usb_detection:
+            for key, value in properties.items():
+                edit = self._usb_edits.get(key)
+                if edit is not None and not edit.text().strip():
+                    edit.setText(value)
 
 
 class VendorLabView(SectionView):
-    """Sección 'Laboratorio multimarca' (clave vendor_lab)."""
+    """Sección 'Laboratorio multimarca' (clave vendor_lab).
+
+    Recibe el :class:`PluginManager` compartido (creado en ``openmobile/app.py``)
+    en lugar de instanciar uno propio.
+    """
 
     def __init__(
         self,
         section: Section,
         home_service: HomeService,
         storage: StorageManager,
+        plugin_manager: PluginManager | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(section.title, section.description, parent)
         self._section = section
         self._home_service = home_service
         self._storage = storage
-        self._plugin_manager = PluginManager()
+        self._plugin_manager = plugin_manager or PluginManager()
         self._plugin_manager.discover()
         self._cards: list[PluginCard] = []
 
@@ -306,8 +359,13 @@ class VendorLabView(SectionView):
             properties["ro.product.device"] = device.product
         if device.android_version:
             properties["ro.build.version.release"] = device.android_version
+        if device.vendor_id:
+            properties["usb.vendor_id"] = device.vendor_id
+        if device.product_id:
+            properties["usb.product_id"] = device.product_id
         if not properties or not self._cards:
             return
-        # Todas las tarjetas reciben las propiedades reales del dispositivo.
+        # Cada tarjeta solo usa los campos que corresponde a su modo de detección:
+        # tarjetas getprop ignoran los campos USB y la tarjeta USB ignora getprop.
         for card in self._cards:
             card.prefill_from_properties(properties)

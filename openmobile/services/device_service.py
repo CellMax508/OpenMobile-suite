@@ -246,6 +246,15 @@ class DeviceService(QObject):
             for index, usb_device in enumerate(usb_devices)
             if is_android_vendor(usb_device.vendor_id)
         ]
+        # Dispositivos USB identificados pero no Android (p. ej. Apple VID 05ac).
+        # Se muestran en el laboratorio con transport=TRANSPORT_USB aunque ADB/
+        # fastboot no los reconozcan.
+        apple_usb_indices = [
+            index
+            for index, usb_device in enumerate(usb_devices)
+            if vendor_for_id(usb_device.vendor_id) is not None
+            and not is_android_vendor(usb_device.vendor_id)
+        ]
         used_usb: set[int] = set()
         serial_to_usb: dict[str, int] = {}
         if serial_authorized:
@@ -351,7 +360,36 @@ class DeviceService(QObject):
                 ),
             )
 
+        # Dispositivos USB Android conocidos.
         for index in android_usb_indices:
+            if index in used_usb:
+                continue
+            usb_info = usb_devices[index]
+            location = usb_info.serial or (
+                f"{usb_info.bus or '?'}-{usb_info.device_number or '?'}"
+            )
+            add(
+                f"usb:{usb_info.vendor_id}:{usb_info.product_id}:{location}",
+                DetectedDevice(
+                    transport=TRANSPORT_USB,
+                    state="usb",
+                    serial=(
+                        usb_info.serial
+                        if serial_authorized and usb_info.serial
+                        else None
+                    ),
+                    vendor_id=usb_info.vendor_id,
+                    product_id=usb_info.product_id,
+                    manufacturer=usb_info.manufacturer
+                    or vendor_for_id(usb_info.vendor_id),
+                    model=usb_info.product,
+                    product=usb_info.product,
+                ),
+            )
+
+        # Dispositivos USB no Android identificados (p. ej. iPhone / Apple VID 05ac).
+        # No se aplican filtros de ADB/fastboot: se muestran tal cual con TRANSPORT_USB.
+        for index in apple_usb_indices:
             if index in used_usb:
                 continue
             usb_info = usb_devices[index]

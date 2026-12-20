@@ -14,6 +14,7 @@ y SQLite. Ejecuta como usuario normal sobre Debian 13.
 - **Guía de Empaquetado:** [docs/EMPAQUETADO.md](docs/EMPAQUETADO.md)
 - **Reporte de Rendimiento:** [docs/RENDIMIENTO.md](docs/RENDIMIENTO.md)
 - **Arquitectura y Diseño:** [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
+- **Guía de Plugins de Usuario:** [docs/PLUGINS.md](docs/PLUGINS.md)
 - **Almacenamiento Híbrido:** [docs/ALMACENAMIENTO.md](docs/ALMACENAMIENTO.md)
 - **Esquema de Base de Datos:** [docs/ESQUEMA.md](docs/ESQUEMA.md)
 - **Guía de Demo Reproducible:** [docs/DEMO.md](docs/DEMO.md)
@@ -40,7 +41,7 @@ python -m openmobile
 1.  **Inicio:** Estado del sistema, plugins y auditoría.
 2.  **Dispositivos:** Detección en tiempo real (ADB, Fastboot, USB).
 3.  **Diagnóstico:** Tests de hardware y logs de sistema.
-4.  **Firmware:** Catálogo y flasheo (soporta Motorola, Pixel, Samsung, Xiaomi, OnePlus, OPPO, Sony y Nothing).
+4.  **Firmware:** Catálogo y flasheo (soporta Motorola, Pixel, Samsung, Xiaomi, OnePlus, OPPO, Sony, Nothing y Apple/iPhone — detección USB y guía informativa; la suite no flashea ni restaura iPhones).
 5.  **Administrador de Datos:** Backups y restauración.
 6.  **Herramientas Android:** Shell ADB, captura de pantalla y control de entrada (tap, swipe, teclas).
 7.  **Laboratorio Multimarca:** Scripts específicos por fabricante.
