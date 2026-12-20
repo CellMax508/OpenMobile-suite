@@ -70,7 +70,7 @@ def test_home_shows_real_empty_state(
     assert home.manufacturer_label.text() == "Fabricante: —"
     assert home.model_label.text() == "Modelo: —"
     assert "Desconectado" in home.connection_label.text()
-    assert "Plugins de fabricante cargados: 2" in home.plugins_label.text()
+    assert "Plugins de fabricante cargados: 8" in home.plugins_label.text()
     assert home.operations_list.count() == 0
     assert home.empty_history_label.isHidden() is False
     assert home.operations_list.isHidden() is True

@@ -21,7 +21,7 @@ VENDOR_LAB_SECTION = Section(
     key="vendor_lab",
     title="Laboratorio multimarca",
     stage="7",
-    description="Plugins por fabricante: Motorola, Samsung, Xiaomi, Pixel y OnePlus.",
+    description="Plugins por fabricante: Motorola, Samsung, Xiaomi, Pixel, OnePlus, OPPO, Sony y Nothing.",
 )
 
 

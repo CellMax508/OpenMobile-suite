@@ -40,7 +40,7 @@ python -m openmobile
 1.  **Inicio:** Estado del sistema, plugins y auditoría.
 2.  **Dispositivos:** Detección en tiempo real (ADB, Fastboot, USB).
 3.  **Diagnóstico:** Tests de hardware y logs de sistema.
-4.  **Firmware:** Catálogo y flasheo (soporta Motorola y Pixel).
+4.  **Firmware:** Catálogo y flasheo (soporta Motorola, Pixel, Samsung, Xiaomi, OnePlus, OPPO, Sony y Nothing).
 5.  **Administrador de Datos:** Backups y restauración.
 6.  **Herramientas Android:** Shell ADB, captura de pantalla y control de entrada (tap, swipe, teclas).
 7.  **Laboratorio Multimarca:** Scripts específicos por fabricante.

@@ -25,7 +25,7 @@ El paquete `openmobile/` se organiza en cinco capas:
 | `services` | Casos de uso y lógica de aplicación que coordinan capas inferiores. | `services/` |
 | `core` | Dominio y modelos de negocio, entidades, valores, reglas de negocio. | `core/` |
 | `adapters` | Adaptadores a sistemas externos: ADB, fastboot, SQLite, filesystem, plugins. | `adapters/` |
-| `plugins` | Plugins de fabricante (`VendorPlugin`): Motorola, Samsung, Xiaomi, Pixel, OnePlus. | `plugins/` |
+| `plugins` | Plugins de fabricante (`VendorPlugin`): Motorola, Samsung, Xiaomi, Pixel, OnePlus, OPPO, Sony, Nothing. | `plugins/` |
 
 ### Principios de capas
 
@@ -178,6 +178,29 @@ y usa `openmobile.services.service_center_service.ServiceCenterService` para la 
   Detecta Motorola por `ro.product.manufacturer`/`ro.product.brand`, modelos
   `moto*` o codenames de dispositivo. Fuentes: portal de soporte oficial de
   Motorola y Motorola Software Repair.
+- `plugins/samsung.py`: `SamsungPlugin` (`PLUGIN = SamsungPlugin()`).
+  Detecta Samsung Galaxy por `ro.product.manufacturer`/`ro.product.brand`,
+  modelos `Galaxy*`/`SM-*` o codenames de dispositivo. Fuentes: Samsung
+  Smart Switch y soporte oficial de Samsung. Incluye modo Download (Odin)
+  y particiones AP/BL/CP/CSC.
+- `plugins/xiaomi.py`: `XiaomiPlugin` (`PLUGIN = XiaomiPlugin()`).
+  Detecta Xiaomi, Redmi y POCO por `ro.product.manufacturer`/`ro.product.brand`
+  o modelos `Mi`/`Redmi`/`POCO`. Fuentes: Mi Unlock Tool y soporte oficial
+  de Xiaomi. Incluye particiones boot/system/vendor/vbmeta/super/dtbo.
+- `plugins/oneplus.py`: `OnePlusPlugin` (`PLUGIN = OnePlusPlugin()`).
+  Detecta OnePlus por `ro.product.manufacturer`/`ro.product.brand` o modelos
+  `OnePlus*`. Fuentes: OxygenOS / soporte oficial de OnePlus.
+- `plugins/oppo.py`: `OppoPlugin` (`PLUGIN = OppoPlugin()`).
+  Detecta OPPO y realme por `ro.product.manufacturer`/`ro.product.brand`
+  o modelos `OPPO*`/`realme*`. Fuentes: soporte oficial de OPPO y realme.
+- `plugins/sony.py`: `SonyPlugin` (`PLUGIN = SonyPlugin()`).
+  Detecta Sony Xperia por `ro.product.manufacturer`/`ro.product.brand`
+  o modelos `Xperia*`. Fuentes: Sony Xperia Companion y soporte oficial
+  de Sony Xperia.
+- `plugins/nothing.py`: `NothingPlugin` (`PLUGIN = NothingPlugin()`).
+  Detecta Nothing Phone por `ro.product.manufacturer`/`ro.product.brand`,
+  modelos `Phone (1)`/`(2)`/`(2a)`/`(3)` o codenames spacewar/pong/pacman/tetris.
+  Fuentes: soporte oficial de Nothing.
 - `ui/vendor_lab_view.py`: `VendorLabView` (clave `vendor_lab`). Lista los
   plugins cargados, muestra metadatos y capacidades, permite probar la detección
   con propiedades getprop editables, y muestra fuentes oficiales y notas del

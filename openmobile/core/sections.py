@@ -51,7 +51,7 @@ SECTIONS: tuple[Section, ...] = (
         "vendor_lab",
         "Laboratorio multimarca",
         "7",
-        "Plugins por fabricante: Motorola, Samsung, Xiaomi, Pixel y OnePlus.",
+        "Plugins por fabricante: Motorola, Samsung, Xiaomi, Pixel, OnePlus, OPPO, Sony y Nothing.",
     ),
     Section(
         "electronics",
