@@ -104,7 +104,7 @@ class SectionView(QWidget):
 
 
 class HomeView(SectionView):
-    """Pantalla principal: estado real (vacío en ETAPA 2) e historial."""
+    """Pantalla principal: estado real e historial."""
 
     def __init__(self, service: HomeService, parent: QWidget | None = None) -> None:
         super().__init__(
@@ -151,14 +151,14 @@ class HomeView(SectionView):
         self.plugins_label = QLabel("Plugins de fabricante cargados: 0")
         tools_layout.addWidget(self.plugins_label)
 
-        modules_title = QLabel("Módulos de la suite (pendientes hasta su etapa)")
+        modules_title = QLabel("Módulos de la suite")
         modules_title.setObjectName("MutedLabel")
         tools_layout.addWidget(modules_title)
 
         self.modules_list = QListWidget()
         self.modules_list.setObjectName("DataList")
         for section in SECTIONS[1:]:
-            self.modules_list.addItem(f"{section.title} · Etapa {section.stage}")
+            self.modules_list.addItem(section.title)
         self.modules_list.setMaximumHeight(220)
         tools_layout.addWidget(self.modules_list)
         grid.addWidget(tools_card, 0, 1)
@@ -224,7 +224,7 @@ class HomeView(SectionView):
 
 
 class ModulePlaceholderView(SectionView):
-    """Sección aún no implementada: informa su etapa sin simular funciones."""
+    """Sección aún no implementada: informa que está pendiente sin simular funciones."""
 
     def __init__(
         self,
@@ -239,8 +239,8 @@ class ModulePlaceholderView(SectionView):
         super().__init__(title, subtitle, parent)
         card, layout = _card("Estado del módulo")
 
-        state = QLabel(f"Pendiente — se implementa en la etapa {stage}.")
-        state.setObjectName("StageBadge")
+        state = QLabel("Módulo pendiente.")
+        state.setObjectName("MutedLabel")
         layout.addWidget(state)
 
         detail = QLabel(

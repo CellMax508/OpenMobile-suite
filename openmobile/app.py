@@ -7,6 +7,7 @@ import sqlite3
 import sys
 from logging.handlers import RotatingFileHandler
 
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 from openmobile.adapters.sqlite_adapter import SQLiteAdapter
@@ -99,6 +100,33 @@ class OpenMobileApp:
             self._audit, self._plugins, self._storage, device_service=self._device_service
         )
         self._app = QApplication(self._argv)
+        self._app.setStyle("Fusion")
+
+        dark_palette = QPalette()
+        dark_palette.setColor(QPalette.ColorRole.Window, QColor("#15171c"))
+        dark_palette.setColor(QPalette.ColorRole.WindowText, QColor("#e6e8ec"))
+        dark_palette.setColor(QPalette.ColorRole.Base, QColor("#1c1f26"))
+        dark_palette.setColor(QPalette.ColorRole.AlternateBase, QColor("#232833"))
+        dark_palette.setColor(QPalette.ColorRole.Text, QColor("#e6e8ec"))
+        dark_palette.setColor(QPalette.ColorRole.Button, QColor("#232833"))
+        dark_palette.setColor(QPalette.ColorRole.ButtonText, QColor("#e6e8ec"))
+        dark_palette.setColor(QPalette.ColorRole.Highlight, QColor("#4f8cff"))
+        dark_palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
+        dark_palette.setColor(QPalette.ColorRole.ToolTipBase, QColor("#232833"))
+        dark_palette.setColor(QPalette.ColorRole.ToolTipText, QColor("#e6e8ec"))
+
+        for group in (
+            QPalette.ColorGroup.Disabled,
+            QPalette.ColorGroup.Inactive,
+        ):
+            dark_palette.setColor(group, QPalette.ColorRole.WindowText, QColor("#7a828e"))
+            dark_palette.setColor(group, QPalette.ColorRole.Text, QColor("#7a828e"))
+            dark_palette.setColor(group, QPalette.ColorRole.ButtonText, QColor("#7a828e"))
+            dark_palette.setColor(group, QPalette.ColorRole.Base, QColor("#181a20"))
+            dark_palette.setColor(group, QPalette.ColorRole.Window, QColor("#181a20"))
+
+        self._app.setPalette(dark_palette)
+
         self._window = MainWindow(self._storage, home, device_service=self._device_service)
         self._window.show()
 

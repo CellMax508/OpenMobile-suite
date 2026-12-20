@@ -376,3 +376,4 @@ def test_main_window_wires_android_tools_view(
 
     assert isinstance(view, AndroidToolsView)
     assert view.findChild(QLabel, "StageBadge") is None
+    assert view.findChild(QLabel, "MutedLabel") is not None

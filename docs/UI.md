@@ -28,7 +28,7 @@ Muestra únicamente datos reales:
 - **Fabricante / Modelo / Estado:** «—» y «Desconectado».
 - **Información básica:** aviso de que la detección se incorpora en la etapa 3.
 - **Herramientas disponibles:** plugins de fabricante cargados y lista de
-  módulos con su etapa.
+  módulos pendientes.
 - **Historial de operaciones:** últimas entradas de `audit_log`. Si no hay
   ninguna, se muestra «Sin operaciones registradas.».
 
@@ -36,8 +36,8 @@ Al volver a Inicio, la vista se recarga desde `HomeService`.
 
 ## 3. Secciones pendientes
 
-`ModulePlaceholderView` informa «Pendiente — se implementa en la etapa N» y
-aclara que no muestra datos simulados. En modo limitado, las secciones que
+`ModulePlaceholderView` informa «Módulo pendiente.» y aclara que no muestra
+datos simulados. En modo limitado, las secciones que
 dependen del HDD (Firmware, Administrador de datos, Electrónica) muestran además
 un aviso de que no están disponibles.
 

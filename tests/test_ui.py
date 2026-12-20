@@ -1,4 +1,4 @@
-"""Pruebas de la interfaz de la ETAPA 2."""
+"""Pruebas de la interfaz de OpenMobile Suite."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from openmobile.services.audit_service import AuditService
 from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.main_window import MainWindow
+from openmobile.ui.theme import DARK_THEME
 from openmobile.ui.views import DevicesView, HomeView, SettingsView
 
 EXPECTED_TITLES = [
@@ -164,3 +165,58 @@ def test_settings_view_shows_real_paths(
     assert str(tmp_storage.paths.data_root) in settings.paths_label.text()
     assert str(tmp_storage.paths.db_path) in settings.paths_label.text()
     assert "Modo normal" in settings.storage_state_label.text()
+
+
+def test_module_list_items_match_section_titles_without_etapa(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
+) -> None:
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
+    qtbot.addWidget(window)
+
+    home = window.views[0]
+    assert home.modules_list is not None
+
+    item_texts = [home.modules_list.item(i).text() for i in range(home.modules_list.count())]
+    assert item_texts == EXPECTED_TITLES[1:]
+
+    for text in item_texts:
+        assert "Etapa" not in text
+        assert "etapa" not in text
+        assert "·" not in text
+
+
+def test_no_visible_label_or_item_mentions_etapa(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
+) -> None:
+    window = MainWindow(tmp_storage, home_service, device_service=device_service)
+    qtbot.addWidget(window)
+
+    offending: list[str] = []
+    for widget in window.findChildren(QLabel):
+        text = widget.text()
+        if "etapa" in text.casefold():
+            offending.append(f"QLabel objectName={widget.objectName()!r} text={text!r}")
+
+    for i in range(window.nav_list.count()):
+        item = window.nav_list.item(i)
+        assert item is not None
+        if "etapa" in item.text().casefold():
+            offending.append(f"NavList item text={item.text()!r}")
+
+    assert offending == [], offending
+
+
+def test_dark_theme_covers_native_controls() -> None:
+    required_selectors = [
+        "QLineEdit",
+        "QPlainTextEdit",
+        "QComboBox",
+        "QPushButton",
+        "QTableWidget",
+        "QTabBar",
+        "QTabWidget",
+        "QHeaderView",
+        "QScrollArea",
+    ]
+    for selector in required_selectors:
+        assert selector in DARK_THEME, f"Falta regla de tema para {selector}"
