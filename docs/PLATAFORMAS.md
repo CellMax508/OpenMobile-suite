@@ -8,11 +8,11 @@
 | Plataforma | Estado | Backend USB | Empaquetado | Python | PySide6 | QtPdf |
 |---|---|---|---|---|---|---|
 | Linux (Debian 13) | ✅ Verificado en CI | pyudev | `.deb` | 3.13 | 6.12 | Sí |
-| Linux (RPM/Fedora/openSUSE) | 📋 Teórico | pyudev | `.rpm` (spec) | 3.13 | 6.12 | Sí |
-| Linux (Arch) | 📋 Teórico | pyudev | `PKGBUILD` | 3.13 | 6.12 | Sí |
-| Linux (AppImage) | 📋 Teórico | pyudev | AppImage | 3.13 | 6.12 | Sí |
+| Linux (RPM/Fedora/openSUSE) | 🧪 Definido en CI (sin verificar) | pyudev | `.rpm` (spec) | 3.13 | 6.12 | Sí |
+| Linux (Arch) | 🧪 Definido en CI (sin verificar) | pyudev | `PKGBUILD` | 3.13 | 6.12 | Sí |
+| Linux (AppImage) | 🧪 Definido en CI (sin verificar) | pyudev | AppImage | 3.13 | 6.12 | Sí |
 | Linux (Flatpak) | 📋 Teórico | pyudev | Flatpak manifest | 3.13 | 6.12 | Sí |
-| Windows 10/11 (x64) | 📋 Teórico | SetupAPI/CfgMgr32 | PyInstaller ZIP + NSIS/Inno | 3.13 | 6.12 | Sí |
+| Windows 10/11 (x64) | 🧪 Definido en CI (sin verificar) | SetupAPI/CfgMgr32 | PyInstaller ZIP + NSIS/Inno | 3.13 | 6.12 | Sí |
 | Windows 8 / 8.1 | ❌ No soportado | — | — | — | — | — |
 | Windows 7 | ❌ No soportado | — | — | — | — | — |
 | macOS | 📋 Teórico | — | — | 3.13 | 6.12 | — |
@@ -54,23 +54,23 @@ Script: `scripts/build_deb.sh`. Instala código en `/opt/openmobile-suite`, lanz
 
 Resultado: `dist/openmobile-suite_0.1.0_all.deb`.
 
-### Linux — .rpm (Fedora / openSUSE, teórico)
+### Linux — .rpm (Fedora / openSUSE, en CI)
 
-Script: `scripts/build_rpm.sh`. Spec: `packaging/rpm/openmobile-suite.spec`. Instala en `/opt/openmobile-suite`, lanzador en `/usr/bin`, `.desktop`, ícono y docs. No se construye en CI todavía (pendiente de runner con `rpmbuild`).
+Script: `scripts/build_rpm.sh`. Spec: `packaging/rpm/openmobile-suite.spec`. Instala en `/opt/openmobile-suite`, lanzador en `/usr/bin`, `.desktop`, ícono y docs. Se construye en el job `rpm` de CI (pendiente de la primera corrida real).
 
-### Linux — Arch (teórico)
+### Linux — Arch (en CI)
 
 `packaging/arch/PKGBUILD`. Instala desde código fuente con `makepkg`. Dependencias del repositorio Arch: `python`, `pyside6`, `pyside6-pdf`, `python-pyudev`, `android-tools`.
 
-### Linux — AppImage (teórico)
+### Linux — AppImage (en CI)
 
-Script: `scripts/build_appimage.sh`. Incluye Python embebido + dependencias PySide6 para portabilidad entre distribuciones. Resultado: `OpenMobileSuite-<version>-x86_64.AppImage`.
+Script: `scripts/build_appimage.sh`. Incluye Python embebido + dependencias PySide6 para portabilidad entre distribuciones. Resultado: `OpenMobileSuite-<version>-x86_64.AppImage`. Se construye en el job `appimage` de CI (pendiente de la primera corrida real).
 
 ### Linux — Flatpak (teórico)
 
 Manifest Flatpak con runtime Freedesktop, módulos Python vía `pip`, permisos de dispositivo USB (udev). Pendiente de manifiesto y CI.
 
-### Windows — PyInstaller (teórico)
+### Windows — PyInstaller (en CI)
 
 Spec: `packaging/windows/openmobile-suite.spec`. Script: `scripts/build_windows.ps1` (y `.py`). Resultado ZIP: `OpenMobileSuite-<version>-windows-x64.zip`, instalador opcional NSIS/Inno. Requiere Windows 10 1809+ o 11, x64, VC++ Redist redistribuible. `adb`/`fastboot` opcionales (se buscan en PATH o Android SDK `platform-tools`).
 
@@ -80,12 +80,12 @@ Spec: `packaging/windows/openmobile-suite.spec`. Script: `scripts/build_windows.
 |---|---|---|
 | `test` | ubuntu-latest | ruff, mypy, pytest (offscreen), demo.sh |
 | `deb` | ubuntu-latest | build_deb.sh + artefacto .deb |
-| `rpm` | (pendiente) | build_rpm.sh + spec |
-| `arch` | (pendiente) | PKGBUILD con namcap/makepkg |
-| `appimage` | (pendiente) | build_appimage.sh + archivo AppImage |
+| `rpm` | ubuntu-latest | build_rpm.sh + spec, artefacto .rpm |
+| `arch` | ubuntu-latest | PKGBUILD con namcap |
+| `appimage` | ubuntu-latest | build_appimage.sh + artefacto AppImage |
 | `windows` | windows-latest | ruff, mypy, pytest offscreen, PyInstaller, smoke test --version/--self-test, ZIP artefacto |
 
-Los jobs marcados como "(pendiente)" están definidos en la especificación pero aún no se agregan a `.github/workflows/ci.yml`.
+Los jobs marcados como "sin verificar" están definidos en `.github/workflows/ci.yml` pero aún no se han ejecutado en GitHub Actions.
 
 ## Requisitos del sistema (Windows 10/11)
 

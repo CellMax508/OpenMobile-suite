@@ -9,7 +9,7 @@
 # El .rpm NO empaqueta el .venv. El launcher ejecuta python3 del sistema
 # sobre el código instalado en /opt/openmobile-suite.
 #
-# Estado: empaquetado teórico para Fedora/openSUSE. No se construye en CI todavía.
+# Estado: se construye en el job `rpm` de CI; falta validación local con rpmbuild.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

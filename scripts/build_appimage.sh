@@ -9,7 +9,7 @@
 # El AppImage incluye Python embebido + dependencias PySide6 para portabilidad
 # entre distribuciones Linux.
 #
-# Estado: teórico (no construido en CI todavía).
+# Estado: se construye en el job `appimage` de CI; falta validación local con appimagetool.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
