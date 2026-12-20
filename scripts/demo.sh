@@ -17,7 +17,11 @@ export OPENMOBILE_DATA_ROOT="$DATA_ROOT"
 export OPENMOBILE_LOCAL_SHARE="$LOCAL_SHARE"
 export QT_QPA_PLATFORM=offscreen
 
-PY="$REPO_DIR/.venv/bin/python"
+if [ -x "$REPO_DIR/.venv/bin/python" ]; then
+    PY="$REPO_DIR/.venv/bin/python"
+else
+    PY="${PYTHON:-python3}"
+fi
 RUN="$REPO_DIR/scripts/demo_run.py"
 
 echo "== Directorio de trabajo del demo: $DEMO_ROOT =="
