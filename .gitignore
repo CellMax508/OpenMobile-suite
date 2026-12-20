@@ -8,3 +8,4 @@ build/
 dist/
 *.egg-info/
 *.deb
+.build_deb_staging/

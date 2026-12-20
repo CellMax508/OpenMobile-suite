@@ -1,0 +1,6 @@
+#!/usr/bin/make -f
+# Debhelper rules mínimos (no se requieren; se builda con dpkg-deb directo
+# desde scripts/build_deb.sh). Se mantiene por compatibilidad con dh.
+
+%:
+	dh $@

@@ -1,0 +1,8 @@
+# Archivos instalados por scripts/build_deb.sh (dpkg-deb directo, sin root).
+# Este archivo es informativo; el build real copia a staging y usa dpkg-deb -b.
+
+opt/openmobile-suite
+usr/bin/openmobile-suite
+usr/share/applications/openmobile-suite.desktop
+usr/share/icons/hicolor/scalable/apps/openmobile-suite.svg
+usr/share/doc/openmobile-suite

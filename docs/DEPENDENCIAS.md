@@ -10,7 +10,7 @@ pesado: renderiza páginas PDF con `QPdfDocument` (módulo `PySide6.QtPdf`).
 
 | Paquete | Versión | Motivo |
 |---|---|---|
-| PySide6-Pdf | 6.12.1.140 | Provee `PySide6.QtPdf` (QPdfDocument, QPdfView) requerido por la ETAPA 8. Es el cuarte de QtPdf de PySide6 6.12.1, la misma versión que PySide6-Essentials y PySide6_Addons del entorno. |
+| PySide6-Pdf | 6.12.1.140 | Provee `PySide6.QtPdf` (QPdfDocument, QPdfView) requerido por la ETAPA 8. Es el cuarto de QtPdf de PySide6 6.12.1, la misma versión que PySide6-Essentials y PySide6_Addons del entorno. |
 
 > Nota: desde PySide6 6.12 los módulos QtPdf y QtPdfWidgets no se incluyen
 > en `PySide6_Essentials`; se instalan en el paquete opcional `PySide6-Pdf`.

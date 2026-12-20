@@ -1,0 +1,22 @@
+Package: openmobile-suite
+Version: 0.1.0
+Section: utils
+Priority: optional
+Architecture: all
+Maintainer: rodrigo <rodrigo@localhost>
+Depends: python3 (>= 3.13), python3-pyside6.qtwidgets, python3-pyside6.qtgui, python3-pyside6.qtpdf, python3-pyudev
+Recommends: adb, fastboot
+Description: Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android
+ OpenMobile Suite es una aplicación de escritorio para diagnóstico, gestión de
+ firmware, backup de datos y servicio técnico de dispositivos móviles Android.
+ Escrita en Python 3.13 con PySide6 (Qt 6) y SQLite. Ejecuta como usuario normal
+ sobre Debian 13. No usa Electron, ni QtWebEngine, ni Docker.
+ .
+ Incluye 10 secciones: Inicio, Dispositivos, Diagnóstico, Firmware,
+ Administrador de datos, Herramientas Android, Laboratorio multimarca,
+ Electrónica, Servicio técnico y Configuración.
+ .
+ Almacenamiento híbrido: DB SQLite en NVMe (~/.local/share/openmobile-suite),
+ firmware/backups/adjuntos en HDD (/mnt/datos/openmobile-suite), con modo
+ limitado cuando el volumen no está disponible.
+License: GPL-3.0-only
