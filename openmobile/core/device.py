@@ -82,6 +82,7 @@ class DetectedDevice:
     device: str | None = None
     android_version: str | None = None
     sdk: str | None = None
+    brand: str | None = None  # ro.product.brand (puede diferir de manufacturer)
 
     @property
     def label(self) -> str:

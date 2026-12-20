@@ -60,6 +60,11 @@ class HomeService:
         """Adaptador de base de datos subyacente (acceso público, sin atributos privados)."""
         return self._audit.db
 
+    @property
+    def device_service(self) -> DeviceService | None:
+        """Servicio de detección subyacente, para suscribirse a sus señales."""
+        return self._device_service
+
     def snapshot(self, *, operations_limit: int = 10) -> HomeSnapshot:
         """Devuelve un snapshot con los datos reales disponibles."""
         devices: tuple[DetectedDevice, ...] = ()

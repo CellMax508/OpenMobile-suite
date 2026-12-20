@@ -333,6 +333,7 @@ class DeviceService(QObject):
                     device=device_name,
                     android_version=properties.get("ro.build.version.release"),
                     sdk=properties.get("ro.build.version.sdk"),
+                    brand=properties.get("ro.product.brand"),
                 ),
             )
 

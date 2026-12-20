@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from openmobile.core.device import DetectedDevice
+from openmobile.core.device import DetectedDevice, DeviceSnapshot
 from openmobile.core.plugin import VendorPlugin
 from openmobile.core.sections import Section
 from openmobile.core.storage import StorageManager
@@ -86,6 +86,9 @@ class PluginCard(QFrame):
         self._limited_mode = limited_mode
         self._edits: dict[str, QLineEdit] = {}
         self._usb_edits: dict[str, QLineEdit] = {}
+        # Campos que fueron rellenados automáticamente (no por el usuario).
+        self._auto_filled: set[str] = set()
+        self._auto_filled_usb: set[str] = set()
         self._detect_button: QPushButton | None = None
         self._detect_result: QLabel | None = None
         self.setObjectName("Card")
@@ -240,16 +243,28 @@ class PluginCard(QFrame):
             self._detect_result.setStyleSheet("color: #ffb3b3;")
 
     def prefill_from_properties(self, properties: dict[str, str]) -> None:
-        """Rellena las ediciones de propiedad vacías con valores reales del dispositivo."""
-        for prop, value in properties.items():
-            edit = self._edits.get(prop)
-            if edit is not None and not edit.text().strip():
-                edit.setText(value)
-        if self._has_usb_detection:
-            for key, value in properties.items():
-                edit = self._usb_edits.get(key)
-                if edit is not None and not edit.text().strip():
+        """Rellena propiedades automáticas y limpia las que ya no aplican.
+
+        Los valores escritos a mano se respetan; solo se actualizan los campos
+        que esta tarjeta rellenó previamente desde un dispositivo real.
+        """
+        for edits, auto_filled in (
+            (self._edits, self._auto_filled),
+            (self._usb_edits, self._auto_filled_usb),
+        ):
+            for prop in tuple(auto_filled):
+                if prop not in properties:
+                    edit = edits.get(prop)
+                    if edit is not None:
+                        edit.clear()
+                    auto_filled.discard(prop)
+            for prop, value in properties.items():
+                edit = edits.get(prop)
+                if edit is None:
+                    continue
+                if not edit.text().strip() or prop in auto_filled:
                     edit.setText(value)
+                    auto_filled.add(prop)
 
 
 class VendorLabView(SectionView):
@@ -274,6 +289,7 @@ class VendorLabView(SectionView):
         self._plugin_manager = plugin_manager or PluginManager()
         self._plugin_manager.discover()
         self._cards: list[PluginCard] = []
+        self._last_device_key: tuple | None = None
 
         # --- Lista de plugins ---
         plugins_card, plugins_layout = _card("Plugins de fabricante cargados")
@@ -312,13 +328,17 @@ class VendorLabView(SectionView):
         # o cualquier otro punto) para refrescar la lista sin recrear la vista.
         self._plugin_manager.plugins_changed.connect(self._reload_plugins)
 
-        # Si hay dispositivo conectado, prellenar propiedades en todas las tarjetas.
+        # Rellenar con el dispositivo actual y reaccionar al hotplug: la vista
+        # puede construirse antes de conectar el teléfono.
         try:
             snapshot = home_service.snapshot()
         except Exception:  # pragma: no cover - defensivo en entornos sin dispositivos
             snapshot = None
-        if snapshot is not None and snapshot.devices:
-            self._prefill_from_device(snapshot.devices[0])
+        self._prefill_from_device(snapshot.devices[0] if snapshot and snapshot.devices else None)
+
+        device_service = home_service.device_service
+        if device_service is not None:
+            device_service.devices_changed.connect(self._on_devices_changed)
 
     # ------------------------------------------------------------------
     # Carga de plugins
@@ -352,22 +372,50 @@ class VendorLabView(SectionView):
     # Prefill from real device
     # ------------------------------------------------------------------
 
-    def _prefill_from_device(self, device: DetectedDevice) -> None:
+    def _on_devices_changed(self, snapshot: DeviceSnapshot) -> None:
+        """Actualiza las tarjetas cuando el servicio detecta cambios de dispositivo."""
+        self._prefill_from_device(snapshot.devices[0] if snapshot.devices else None)
+
+    def _prefill_from_device(self, device: DetectedDevice | None) -> None:
         """Rellena las propiedades de detección con los datos reales del dispositivo."""
-        properties: dict[str, str] = {}
-        if device.manufacturer:
-            properties["ro.product.manufacturer"] = device.manufacturer
-        if device.model:
-            properties["ro.product.model"] = device.model
-        if device.product:
-            properties["ro.product.device"] = device.product
-        if device.android_version:
-            properties["ro.build.version.release"] = device.android_version
-        if device.vendor_id:
-            properties["usb.vendor_id"] = device.vendor_id
-        if device.product_id:
-            properties["usb.product_id"] = device.product_id
-        if not properties or not self._cards:
+        if device is None:
+            key = None
+            properties: dict[str, str] = {}
+        else:
+            key = (
+                device.transport,
+                device.serial,
+                device.manufacturer,
+                device.brand,
+                device.model,
+                device.product,
+                device.device,
+                device.android_version,
+                device.vendor_id,
+                device.product_id,
+            )
+            properties = {}
+            if device.manufacturer:
+                properties["ro.product.manufacturer"] = device.manufacturer
+            if device.model:
+                properties["ro.product.model"] = device.model
+            if device.brand:
+                properties["ro.product.brand"] = device.brand
+            device_name = device.device or device.product
+            if device_name:
+                properties["ro.product.device"] = device_name
+            if device.android_version:
+                properties["ro.build.version.release"] = device.android_version
+            if device.vendor_id:
+                properties["usb.vendor_id"] = device.vendor_id
+            if device.product_id:
+                properties["usb.product_id"] = device.product_id
+
+        # Evita sobrescribir los campos en cada escaneo si el dispositivo es el mismo.
+        if key == self._last_device_key:
+            return
+        self._last_device_key = key
+        if not self._cards:
             return
         # Cada tarjeta solo usa los campos que corresponde a su modo de detección:
         # tarjetas getprop ignoran los campos USB y la tarjeta USB ignora getprop.

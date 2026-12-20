@@ -323,6 +323,48 @@ def test_plugin_card_usb_detection_section_for_apple(
     assert "DETECTADO" in card._detect_result.text()
 
 
+def test_vendor_lab_prefills_on_hotplug_and_detects_motorola(
+    qtbot, tmp_storage: StorageManager, home_service: HomeService
+) -> None:
+    """Un móvil conectado después de crear la vista rellena y detecta sin reiniciar."""
+    from openmobile.core.device import DetectedDevice, DeviceSnapshot
+
+    manager = PluginManager()
+    manager.discover()
+    view = VendorLabView(
+        VENDOR_LAB_SECTION, home_service, tmp_storage, plugin_manager=manager
+    )
+    qtbot.addWidget(view)
+
+    card = _card_for_plugin(view, "Motorola")
+    assert card is not None
+    manufacturer_edit = _find_prop_edit(card, "ro.product.manufacturer")
+    assert manufacturer_edit.text() == ""
+
+    device = DetectedDevice(
+        transport="adb",
+        state="device",
+        manufacturer="motorola",
+        brand="motorola",
+        model="moto g85 5G",
+        product="malmo_gn",
+        device="malmo",
+        android_version="16",
+    )
+    service = home_service.device_service
+    assert service is not None
+    service.devices_changed.emit(DeviceSnapshot(devices=(device,)))
+
+    assert manufacturer_edit.text() == "motorola"
+    assert _find_prop_edit(card, "ro.product.brand").text() == "motorola"
+    assert _find_prop_edit(card, "ro.product.device").text() == "malmo"
+
+    detect_button = card.findChild(QPushButton)
+    assert detect_button is not None
+    qtbot.mouseClick(detect_button, Qt.MouseButton.LeftButton)
+    assert "DETECTADO" in card._detect_result.text()
+
+
 def test_plugin_card_passes_usb_fields_to_detect(
     qtbot, tmp_storage: StorageManager
 ) -> None:
