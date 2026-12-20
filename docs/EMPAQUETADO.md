@@ -31,6 +31,7 @@ El resultado se encontrará en `dist/openmobile-suite_0.1.0_all.deb`.
 ## Dependencias de Construcción
 - `dpkg-deb`: Herramienta estándar de Debian.
 - `fakeroot`: Para simular permisos de root durante la creación del archivo.
+- En Debian/Ubuntu se instalan con `sudo apt install fakeroot dpkg-dev`.
 - `tar`, `gzip`: Para la compresión de datos.
 
 ## Verificación del Paquete
@@ -44,9 +45,7 @@ dpkg-deb -I dist/openmobile-suite_0.1.0_all.deb
 dpkg-deb -c dist/openmobile-suite_0.1.0_all.deb
 
 # Validar sin instalar: extraer y arrancar el código empaquetado
-rm -rf /tmp/opencode/debroot && dpkg-deb -x dist/openmobile-suite_0.1.0_all.deb /tmp/opencode/debroot
-cd /tmp/opencode
-OPENMOBILE_LOCAL_SHARE=/tmp/opencode/deb_share OPENMOBILE_DATA_ROOT=/tmp/opencode/deb_data \
-QT_QPA_PLATFORM=offscreen PYTHONPATH=/tmp/opencode/debroot/opt/openmobile-suite \
-timeout 5 /home/rodrigo/proyectos/openmobile-suite/.venv/bin/python -m openmobile
+TMPDIR_DEMO="${TMPDIR:-/tmp}/openmobile-suite-debroot"
+rm -rf "$TMPDIR_DEMO" && dpkg-deb -x dist/openmobile-suite_0.1.0_all.deb "$TMPDIR_DEMO"
+bash scripts/run_installed.sh "$TMPDIR_DEMO" "$PWD/.venv/bin/python"
 ```

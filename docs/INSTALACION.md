@@ -37,15 +37,15 @@ Si deseas ejecutar desde el código fuente sin instalar en el sistema:
 
 2. **Crear y activar entorno virtual:**
    ```bash
-   python3 -m venv --system-site-packages .venv
+   python3 -m venv .venv
    source .venv/bin/activate
    ```
 
-3. **Instalar dependencias** (ver `docs/DEPENDENCIAS.md`):
+3. **Instalar dependencias** (ver `docs/DEPENDENCIAS.md` y `requirements.txt`):
    ```bash
-   pip install PySide6-Pdf==6.12.1.140 pyudev
-   # Opcional para desarrollo y pruebas:
-   pip install pytest pytest-qt ruff mypy
+   pip install -r requirements.txt
+   # Para desarrollo y pruebas:
+   pip install -r requirements-dev.txt
    ```
 
 4. **Ejecutar:**

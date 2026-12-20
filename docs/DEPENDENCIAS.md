@@ -48,8 +48,8 @@ en el futuro, la ETAPA 8 no debería continuar con un reemplazo no verificado.
   compatible: el uso de librerías LGPL en una aplicación GPL es admisible,
   manteniendo la licencia del proyecto y respetando los términos LGPL
   (proveer el código de la aplicación y las condiciones de reedición).
-- `PySide6-Pdf==6.12.1.140` debe declararse en el entorno de desarrollo
-  (`requirements`/instalación opcional de la ETAPA 8). No se modifica
+- `PySide6-Pdf==6.12.1.140` está declarado en `requirements.txt` junto con
+  `PySide6-Essentials`, `PySide6-Addons` y `pyudev`. No se modifica
   PySide6-Essentials ni PySide6_Addons (6.12.1) para evitar cambios no
   relacionados.
 

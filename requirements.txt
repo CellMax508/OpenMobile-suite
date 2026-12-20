@@ -1,0 +1,4 @@
+# Dependencias de ejecución (Python 3.13, Qt 6.12 vía PySide6)
+PySide6-Essentials==6.12.1
+PySide6-Pdf==6.12.1.140
+pyudev==0.24.5

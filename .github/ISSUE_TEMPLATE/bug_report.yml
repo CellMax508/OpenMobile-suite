@@ -1,0 +1,54 @@
+name: Bug report
+description: Reportar un comportamiento incorrecto o un cierre inesperado
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar. No incluyas datos personales, seriales reales ni bases de datos locales.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: ¿Qué ocurrió y qué esperabas que ocurriera?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Abrir OpenMobile Suite
+        2. Ir a ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Entorno
+      placeholder: |
+        - SO: Debian 13 / Ubuntu ...
+        - OpenMobile Suite: 0.1.0
+        - Python: 3.13.x
+        - PySide6: 6.12.1
+        - adb/fastboot: sí/no, versiones
+        - Dispositivo: modelo/marca (opcional)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o capturas
+      description: Salida de terminal relevante (sin datos sensibles) o capturas.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: Busqué issues existentes antes de crear este.
+          required: true
+        - label: No incluí datos personales, credenciales ni la base de datos real.
+          required: true

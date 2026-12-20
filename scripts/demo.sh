@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Demo reproducible de OpenMobile Suite (ETAPA 10).
 #
-# Usa almacenamiento temporal bajo /tmp/opencode (OPENMOBILE_LOCAL_SHARE y
-# OPENMOBILE_DATA_ROOT) y no toca la DB real de ~/.local/share/openmobile-suite.
+# Usa almacenamiento temporal (OPENMOBILE_LOCAL_SHARE y OPENMOBILE_DATA_ROOT)
+# y no toca la DB real de ~/.local/share/openmobile-suite.
 # No simula hardware: usa archivos de prueba generados (PDF, imagen, Gerber) y
 # servicios reales de la aplicación.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEMO_ROOT="/tmp/opencode/demo"
+DEMO_ROOT="${OPENMOBILE_DEMO_ROOT:-${TMPDIR:-/tmp}/openmobile-suite-demo}"
 DATA_ROOT="$DEMO_ROOT/data_root"
 LOCAL_SHARE="$DEMO_ROOT/local_share"
 
+export OPENMOBILE_DEMO_ROOT="$DEMO_ROOT"
 export OPENMOBILE_DATA_ROOT="$DATA_ROOT"
 export OPENMOBILE_LOCAL_SHARE="$LOCAL_SHARE"
 export QT_QPA_PLATFORM=offscreen
@@ -29,7 +30,7 @@ echo "== 1. Arranque normal (modo disponible) =="
 
 echo
 echo "== 2. Arranque limitado (HDD no disponible) =="
-OPENMOBILE_DATA_ROOT="/tmp/opencode/no_such_mount/openmobile-suite" "$PY" "$RUN" --mode limited
+OPENMOBILE_DATA_ROOT="$DEMO_ROOT/no_such_mount/openmobile-suite" "$PY" "$RUN" --mode limited
 
 echo
 echo "== Demo completa sin errores =="

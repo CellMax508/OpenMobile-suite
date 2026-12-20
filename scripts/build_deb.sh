@@ -102,7 +102,7 @@ DOC_DIR="$PKGROOT/usr/share/doc/$PKG_NAME"
 mkdir -p "$DOC_DIR"
 cp "$REPO_DIR/LICENSE" "$DOC_DIR/copyright" 2>/dev/null || true
 cp "$REPO_DIR/README.md" "$DOC_DIR/README.md" 2>/dev/null || true
-for d in docs/DEMO.md docs/RENDIMIENTO.md docs/INSTALACION.md docs/EMPAQUETADO.md; do
+for d in docs/DEMO.md docs/RENDIMIENTO.md docs/INSTALACION.md docs/EMPAQUETADO.md docs/PLUGINS.md CHANGELOG.md CONTRIBUTING.md SECURITY.md; do
     if [ -f "$REPO_DIR/$d" ]; then
         cp "$REPO_DIR/$d" "$DOC_DIR/$(basename "$d")" 2>/dev/null || true
     fi

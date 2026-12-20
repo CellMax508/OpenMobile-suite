@@ -1,66 +1,173 @@
 # OpenMobile Suite
 
-Suite de diagnóstico, gestión de firmware, backup de datos y servicio técnico
-para dispositivos móviles Android. Escrita en Python 3.13 con PySide6 (Qt 6)
-y SQLite. Ejecuta como usuario normal sobre Debian 13.
+[![Licencia: GPL-3.0-only](https://img.shields.io/badge/licencia-GPL--3.0--only-blue.svg)](LICENSE)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![PySide6 6.12](https://img.shields.io/badge/Qt-PySide6_6.12-41CD52?logo=qt&logoColor=white)
+![Plataforma: Debian 13](https://img.shields.io/badge/plataforma-Debian_13-A81D33?logo=debian&logoColor=white)
 
-> **Estado:** PROYECTO FINALIZADO (ETAPAS 1-10 completadas).
-> Incluye empaquetado nativo .deb, pruebas integrales, benchmarking de rendimiento
-> y documentación completa.
+Suite de escritorio libre para diagnóstico, gestión de firmware, backup de datos
+y servicio técnico de dispositivos móviles Android. Escrita en **Python 3.13**
+con **PySide6 (Qt 6.12)** y **SQLite**. Pensada para ejecutarse como usuario
+normal en Debian 13, sin Electron, QtWebEngine, Docker ni `sudo`.
 
-## 1. Documentación
+> **Estado:** versión **0.1.0**, funcionalidad completa (etapas 1–10),
+> empaquetado nativo `.deb`, pruebas automatizadas, benchmark y documentación.
 
-- **Guía de Instalación:** [docs/INSTALACION.md](docs/INSTALACION.md)
-- **Guía de Empaquetado:** [docs/EMPAQUETADO.md](docs/EMPAQUETADO.md)
-- **Reporte de Rendimiento:** [docs/RENDIMIENTO.md](docs/RENDIMIENTO.md)
-- **Arquitectura y Diseño:** [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
-- **Guía de Plugins de Usuario:** [docs/PLUGINS.md](docs/PLUGINS.md)
-- **Almacenamiento Híbrido:** [docs/ALMACENAMIENTO.md](docs/ALMACENAMIENTO.md)
-- **Esquema de Base de Datos:** [docs/ESQUEMA.md](docs/ESQUEMA.md)
-- **Guía de Demo Reproducible:** [docs/DEMO.md](docs/DEMO.md)
+## Características
 
-## 2. Instalación Rápida (Debian 13)
+- **10 secciones integradas:** Inicio, Dispositivos, Diagnóstico, Firmware,
+  Administrador de datos, Herramientas Android, Laboratorio multimarca,
+  Electrónica, Servicio técnico y Configuración.
+- **Detección real de dispositivos:** ADB, Fastboot y USB (pyudev), con historial
+  de conexiones y auditoría en SQLite.
+- **Diagnóstico y firmware:** catálogo y flasheo con `adb`/`fastboot` del
+  sistema, sin descargas automáticas de firmware.
+- **Administrador de datos:** backups y restauración de aplicaciones, gestión de
+  APK y explorador de archivos vía `adb shell`.
+- **Herramientas Android:** shell ADB, captura de pantalla PNG
+  (`adb exec-out screencap -p`), control de entrada (tap, swipe y teclas).
+- **Laboratorio multimarca:** 9 plugins integrados — Motorola, Google Pixel,
+  Samsung, Xiaomi, OnePlus, OPPO/realme, Sony, Nothing y Apple/iPhone. Apple se
+  detecta por USB (`05ac`) y muestra una guía informativa; la suite no flashea
+  ni restaura iPhones.
+- **Plugins de usuario:** instalación de plugins propios desde Configuración
+  (archivo `.py` o paquete), con validación, auditoría y análisis de errores.
+  Ver [docs/PLUGINS.md](docs/PLUGINS.md).
+- **Electrónica:** visor de PDF con QtPdf, imágenes y Gerber, con capas,
+  zoom/pan y marcadores persistentes.
+- **Servicio técnico:** CRM de clientes, equipos, órdenes de trabajo, repuestos
+  e informes CSV/PDF.
+- **Almacenamiento híbrido:** SQLite y caché en NVMe; firmware, backups,
+  adjuntos, Gerber y exportaciones en HDD. Modo limitado automático si el HDD no
+  está disponible.
+- **Tema oscuro** de alto contraste y empaquetado `.deb` nativo con lanzador,
+  entrada `.desktop` e ícono SVG.
+- **Rendimiento:** arranque ~0,5 s y ~55 MB de RSS (objetivos: <3 s y <300 MB).
 
-Si tienes el paquete `.deb`:
+## Requisitos
+
+- Debian 13 (Trixie) o distribución compatible, arquitectura `amd64`/`all`.
+- Python 3.13.
+- PySide6 6.12: `PySide6-Essentials` y `PySide6-Pdf` (QtPdf).
+- `pyudev`.
+- Opcional para trabajar con dispositivos reales: `adb` y `fastboot` del
+  sistema (`sudo apt install adb fastboot android-sdk-platform-tools-common`) y
+  pertenecer al grupo `plugdev`.
+- Para el paquete `.deb`: `python3-pyside6.qtwidgets`, `python3-pyside6.qtgui`,
+  `python3-pyside6.qtpdf` y `python3-pyudev` del sistema.
+
+## Instalación
+
+### Paquete `.deb` (recomendado)
 
 ```bash
 sudo apt install ./dist/openmobile-suite_0.1.0_all.deb
 ```
 
-Si prefieres desarrollo:
+Luego abrí **OpenMobile Suite** desde el menú de aplicaciones o ejecutá
+`openmobile-suite`.
+
+### Desde el código fuente
 
 ```bash
-python3.13 -m venv .venv
+git clone <URL-DEL-REPOSITORIO> openmobile-suite
+cd openmobile-suite
+
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python -m openmobile
 ```
 
-## 3. Características Principales
-
-1.  **Inicio:** Estado del sistema, plugins y auditoría.
-2.  **Dispositivos:** Detección en tiempo real (ADB, Fastboot, USB).
-3.  **Diagnóstico:** Tests de hardware y logs de sistema.
-4.  **Firmware:** Catálogo y flasheo (soporta Motorola, Pixel, Samsung, Xiaomi, OnePlus, OPPO, Sony, Nothing y Apple/iPhone — detección USB y guía informativa; la suite no flashea ni restaura iPhones).
-5.  **Administrador de Datos:** Backups y restauración.
-6.  **Herramientas Android:** Shell ADB, captura de pantalla y control de entrada (tap, swipe, teclas).
-7.  **Laboratorio Multimarca:** Scripts específicos por fabricante.
-8.  **Electrónica:** Visor de esquemáticos (Gerber, PDF, Imágenes).
-9.  **Servicio Técnico:** CRM completo (Clientes, Equipos, Órdenes de Trabajo).
-10. **Configuración:** Ajustes de rutas, temas y plugins.
-
-## 4. Rendimiento (Objetivos Cumplidos)
-
-- **Arranque:** < 3.0s (Actual: ~0.5s)
-- **Memoria:** < 300MB (Actual: ~55MB)
-- **Sin Electron ni QtWebEngine:** Basado íntegramente en widgets nativos y QtPdf.
-
-## 5. Pruebas y Calidad
+Para desarrollo y pruebas:
 
 ```bash
-ruff check openmobile
-mypy openmobile
-pytest
-./scripts/demo.sh  # Ejecuta una demo funcional completa
+pip install -r requirements-dev.txt
 ```
 
+Ver [docs/INSTALACION.md](docs/INSTALACION.md) para el detalle paso a paso.
+
+## Uso rápido
+
+Al iniciar, la barra lateral muestra las 10 secciones. Sin dispositivos
+conectados la aplicación funciona igual y muestra estados vacíos reales; al
+conectar un Android por USB las vistas de Dispositivos, Firmware y Laboratorio
+se actualizan automáticamente.
+
+Variables de entorno útiles:
+
+- `OPENMOBILE_DATA_ROOT`: directorio del volumen de archivos (por defecto
+  `/mnt/datos/openmobile-suite`). Si no existe o no es escribible, se activa el
+  **modo limitado**.
+- `OPENMOBILE_LOCAL_SHARE`: directorio local para DB/caché (por defecto
+  `~/.local/share/openmobile-suite`).
+- `OPENMOBILE_PLUGINS_DIR`: directorio de plugins de usuario (por defecto
+  `${XDG_DATA_HOME:-~/.local/share}/openmobile-suite/plugins`).
+
+## Desarrollo y pruebas
+
+```bash
+ruff check .
+mypy openmobile
+pytest -q
+bash scripts/demo.sh          # demo reproducible sin hardware ni DB real
+bash scripts/build_deb.sh     # construye dist/openmobile-suite_0.1.0_all.deb
+python scripts/bench_perf.py  # benchmark de arranque y memoria
+```
+
+Los tests usan `QT_QPA_PLATFORM=offscreen` y bases de datos temporales; nunca
+tocan `~/.local/share/openmobile-suite`. Las pruebas con dispositivo real están
+marcadas con `@pytest.mark.integration` y se saltan si no hay hardware.
+
+## Estructura del proyecto
+
+```text
+openmobile/
+  core/        modelos, secciones, storage, contratos de plugins
+  adapters/    ADB, Fastboot, SQLite, USB, archivos y ejecución de comandos
+  services/    lógica de negocio, auditoría y detección de dispositivos
+  ui/          vistas PySide6 y tema visual
+  plugins/     plugins de fabricante integrados
+  reports/     generación de informes
+debian/        metadatos del paquete .deb
+docs/          documentación técnica y guías
+scripts/       migraciones SQL, demo, benchmark y build .deb
+tests/         pruebas unitarias, de UI e integración
+```
+
+## Documentación
+
+- [Instalación](docs/INSTALACION.md)
+- [Arquitectura](docs/ARQUITECTURA.md)
+- [Interfaz de usuario](docs/UI.md)
+- [Almacenamiento híbrido](docs/ALMACENAMIENTO.md)
+- [Esquema de base de datos](docs/ESQUEMA.md)
+- [Plugins de usuario](docs/PLUGINS.md)
+- [Dependencias y licencias](docs/DEPENDENCIAS.md)
+- [Empaquetado `.deb`](docs/EMPAQUETADO.md)
+- [Demo reproducible](docs/DEMO.md)
+- [Rendimiento](docs/RENDIMIENTO.md)
+- [Plan del proyecto](PLAN.md)
+- [Historial de cambios](CHANGELOG.md)
+
+## Seguridad y alcance
+
+- La aplicación no requiere root ni usa servicios de red propios; no envía
+  telemetría.
+- No descarga firmware, no restaura ni flashea iPhones y no simula hardware.
+- Los plugins de usuario son código Python ejecutado en el proceso de la
+  aplicación. Instalá únicamente plugins de fuentes confiables. Ver
+  [SECURITY.md](SECURITY.md).
+- El desbloqueo de bootloader y el flasheo pueden borrar datos y afectar la
+  garantía; verificá siempre el firmware y el modelo destino.
+
+## Contribuir
+
+Las contribuciones son bienvenidas. Leé [CONTRIBUTING.md](CONTRIBUTING.md) y el
+[Código de Conducta](CODE_OF_CONDUCT.md). Para reportes sensibles, ver
+[SECURITY.md](SECURITY.md).
+
+## Licencia
+
+OpenMobile Suite se distribuye bajo **GNU General Public License v3.0 only**
+(`GPL-3.0-only`). Ver [LICENSE](LICENSE) y `debian/copyright`.

@@ -2,19 +2,19 @@
 
 Demo que ejecuta flujos reales de la aplicación **sin dispositivo Android y sin
 tocar la DB real** (`~/.local/share/openmobile-suite`). Usa almacenamiento
-temporal bajo `/tmp/opencode` mediante las variables de entorno
+temporal (por defecto `${TMPDIR:-/tmp}/openmobile-suite-demo`) mediante las variables de entorno
 `OPENMOBILE_LOCAL_SHARE` y `OPENMOBILE_DATA_ROOT`.
 
 ## Ejecutar
 
 ```bash
-cd /home/rodrigo/proyectos/openmobile-suite
+cd openmobile-suite
 bash scripts/demo.sh
 ```
 
 El script ejecuta dos escenarios:
 
-1. **Arranque normal** — `OPENMOBILE_DATA_ROOT` apunta a `/tmp/opencode/demo/data_root`
+1. **Arranque normal** — `OPENMOBILE_DATA_ROOT` apunta a `$OPENMOBILE_DEMO_ROOT/data_root`
    (disponible y escribible): almacén normal, DB migrada a `SCHEMA_VERSION=7`.
 2. **Arranque limitado** — `OPENMOBILE_DATA_ROOT` apunta a una ruta inexistente:
    `StorageManager.limited_mode == True` y nunca se crea un directorio bajo `/`.

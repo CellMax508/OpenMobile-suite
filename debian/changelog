@@ -4,4 +4,4 @@ openmobile-suite (0.1.0) stable; urgency=medium
   * Primera versión empaquetada: código en /opt/openmobile-suite,
     launcher /usr/bin/openmobile-suite, .desktop e ícono SVG.
 
- -- rodrigo <rodrigo@localhost>  Sat, 20 Dec 2026 12:00:00 -0300
+ -- OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com>  Sun, 20 Dec 2026 12:00:00 -0300

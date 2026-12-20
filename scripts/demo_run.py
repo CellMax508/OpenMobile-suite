@@ -7,7 +7,8 @@ Ejercita flujos reales sin hardware y sin tocar la DB real:
 - CRM: cliente, equipo, orden de trabajo, ítem (ServiceCenterService)
 - exportar CSV y PDF de orden de trabajo
 
-Lee OPENMOBILE_DATA_ROOT y OPENMOBILE_LOCAL_SHARE del entorno (default /tmp/opencode).
+Lee OPENMOBILE_DATA_ROOT, OPENMOBILE_LOCAL_SHARE y OPENMOBILE_DEMO_ROOT del
+entorno. Por defecto usa un directorio temporal del sistema.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import argparse
 import io
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 # Asegurar que el paquete openmobile sea importable desde cualquier cwd.
@@ -26,6 +28,10 @@ from openmobile.core.storage import StorageManager
 from openmobile.services.audit_service import AuditService
 from openmobile.services.electronics_service import ElectronicsService
 from openmobile.services.service_center_service import ServiceCenterService
+
+_DEFAULT_TMP = Path(
+    os.environ.get("OPENMOBILE_DEMO_ROOT", Path(tempfile.gettempdir()) / "openmobile-suite-demo")
+)
 
 
 def make_test_pdf(path: Path) -> None:
@@ -152,7 +158,7 @@ def write_pdf(html: str, path: Path) -> None:
 def run_normal() -> None:
     data_root = Path(os.environ["OPENMOBILE_DATA_ROOT"])
 
-    storage = StorageManager(data_root=data_root, cache_dir=Path("/tmp/opencode/demo_cache"))
+    storage = StorageManager(data_root=data_root, cache_dir=_DEFAULT_TMP / "demo_cache")
     available = storage.check_storage()
     print(f"[normal] storage disponible={available}, limited={storage.limited_mode}")
     assert available, "modo normal esperaba almacenamiento disponible"
@@ -171,7 +177,7 @@ def run_normal() -> None:
 
     # --- Electrónica: importar PDF, imagen y Gerber ---
     elec = ElectronicsService(storage, db, audit)
-    test_files = Path("/tmp/opencode/demo_files")
+    test_files = _DEFAULT_TMP / "demo_files"
     test_files.mkdir(parents=True, exist_ok=True)
     pdf_path = test_files / "placa.pdf"
     png_path = test_files / "esquema.png"
@@ -266,8 +272,8 @@ def run_normal() -> None:
 
 
 def run_limited() -> None:
-    data_root = Path(os.environ.get("OPENMOBILE_DATA_ROOT", "/tmp/opencode/no_such_mount/x"))
-    storage = StorageManager(data_root=data_root, cache_dir=Path("/tmp/opencode/demo_cache_limited"))
+    data_root = Path(os.environ.get("OPENMOBILE_DATA_ROOT", _DEFAULT_TMP / "no_such_mount" / "x"))
+    storage = StorageManager(data_root=data_root, cache_dir=_DEFAULT_TMP / "demo_cache_limited")
     available = storage.check_storage()
     print(f"[limitado] storage disponible={available}, limited={storage.limited_mode}")
     assert storage.limited_mode, "modo limitado esperaba limited_mode=True"

@@ -1,0 +1,47 @@
+name: Feature request
+description: Proponer una nueva funcionalidad o mejora
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué problema querés resolver o qué caso de uso falta?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solución propuesta
+      description: Describí la funcionalidad esperada y su alcance.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Dispositivos / ADB / Fastboot
+        - Firmware
+        - Administrador de datos
+        - Herramientas Android
+        - Laboratorio multimarca / Plugins
+        - Electrónica
+        - Servicio técnico
+        - Interfaz / UX
+        - Documentación / Empaquetado
+        - Otro
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: El pedido respeta el alcance del proyecto (sin Electron, QtWebEngine, Docker, sudo ni hardware simulado).
+          required: true
+        - label: Busqué solicitudes existentes antes de crear esta.
+          required: true

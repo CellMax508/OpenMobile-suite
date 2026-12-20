@@ -3,7 +3,7 @@ Version: 0.1.0
 Section: utils
 Priority: optional
 Architecture: all
-Maintainer: rodrigo <rodrigo@localhost>
+Maintainer: OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com>
 Depends: python3 (>= 3.13), python3-pyside6.qtwidgets, python3-pyside6.qtgui, python3-pyside6.qtpdf, python3-pyudev
 Recommends: adb, fastboot
 Description: Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android

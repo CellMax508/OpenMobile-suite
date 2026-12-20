@@ -8,4 +8,13 @@ build/
 dist/
 *.egg-info/
 *.deb
+*.log
+.coverage
+htmlcov/
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+*.swp
 .build_deb_staging/
