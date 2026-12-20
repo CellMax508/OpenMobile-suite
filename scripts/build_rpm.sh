@@ -32,7 +32,7 @@ if [ ! -f "$RPM_SPEC" ]; then
 fi
 
 # Limpieza previa.
-rm -rf "$RPM_BUILD_ROOT" "$DIST_DIR"
+rm -rf "$RPM_BUILD_ROOT" "$DIST_DIR/${PKG_NAME}-${VERSION}-${RELEASE}.noarch.rpm"
 mkdir -p "$DIST_DIR"
 
 # Estructura de fuentes para rpmbuild (SOURCES + SPECS).
@@ -49,7 +49,8 @@ tar --exclude='.venv' --exclude='.git' --exclude='__pycache__' \
     --exclude='.ruff_cache' --exclude='build' --exclude='dist' \
     --exclude='*.egg-info' --exclude='*.deb' --exclude='*.rpm' \
     --exclude='*.zip' --exclude='*.AppImage' --exclude='.build_deb_staging' \
-    --exclude='.build_rpm_staging' \
+    --exclude='.build_rpm_staging' --exclude='.appimage_staging' \
+    --transform "s,^\.,${PKG_NAME}-${VERSION}," \
     -czf "$SOURCE_TAR" -C "$REPO_DIR" .
 
 # Construir el .rpm con rpmbuild (sin root si se usa --define _topdir).

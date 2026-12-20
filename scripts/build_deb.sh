@@ -24,7 +24,7 @@ echo "== Construyendo .deb nativo de $PKG_NAME v$VERSION =="
 echo "Repo: $REPO_DIR"
 
 # Limpieza previa de staging y dist.
-rm -rf "$STAGING" "$DIST_DIR"
+rm -rf "$STAGING" "$DIST_DIR/$DEB_NAME"
 mkdir -p "$DIST_DIR"
 
 # Estructura del paquete (destdir dentro de staging).

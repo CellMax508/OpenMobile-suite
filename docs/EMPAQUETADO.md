@@ -64,7 +64,7 @@ chmod +x scripts/build_rpm.sh
 ./scripts/build_rpm.sh
 ```
 
-Requiere `rpmbuild` y `rpmdevtools`. El resultado se encuentra en
+Requiere `rpmbuild`. El resultado se encuentra en
 `dist/openmobile-suite-0.1.0-1.noarch.rpm`.
 
 El spec vive en `packaging/rpm/openmobile-suite.spec` y declara la licencia
@@ -77,11 +77,12 @@ de PySide6 6.12, `pyudev` y `Recommends` de `adb`/`fastboot`.
 makepkg -si packaging/arch/PKGBUILD
 ```
 
-El PKGBUILD vive en `packaging/arch/PKGBUILD`, declara `license=('GPL3')`,
-`depends` de `python>=3.13`, `python-pyside6`, `python-pyudev` y
-`android-tools`, e instala en `/opt/openmobile-suite`.
+El PKGBUILD vive en `packaging/arch/PKGBUILD`, declara `license=('GPL-3.0-only')`,
+`depends` de `python`, `pyside6` y `python-pyudev` (`android-tools` opcional),
+e instala en `/opt/openmobile-suite`.
 
-Validación estática:
+Validación estática (en CI se ejecuta dentro de un contenedor Arch Linux
+`archlinux:base-devel`):
 
 ```bash
 namcap packaging/arch/PKGBUILD
@@ -94,10 +95,14 @@ chmod +x scripts/build_appimage.sh
 ./scripts/build_appimage.sh
 ```
 
-Requiere `appimagetool` (se descarga automáticamente en CI desde
-GitHub releases), `fuse2fs`, `squashfs-tools`, `desktop-file-utils` y
-`xz-utils`. El resultado se encuentra en
-`dist/OpenMobileSuite-0.1.0-x86_64.AppImage`.
+Requiere `pyinstaller` (`pip install pyinstaller`) y `appimagetool` (se
+descarga automáticamente en CI desde GitHub releases), además de
+`squashfs-tools`, `desktop-file-utils` y `xz-utils`. El script construye un
+bundle de PyInstaller con Python 3.13 + PySide6 6.12 + QtPdf y lo empaqueta
+en el AppImage, por lo que no necesita Python ni dependencias externas en el
+sistema destino. El resultado se encuentra en
+`dist/OpenMobileSuite-0.1.0-x86_64.AppImage`. En CI se ejecuta además
+`--self-test` sobre el AppImage generado.
 
 ## Construcción de Windows 10/11
 

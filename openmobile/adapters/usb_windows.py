@@ -70,9 +70,13 @@ class SP_DEVINFO_DATA(ctypes.Structure):
 # ctypes.WinDLL (inexistente fuera de Windows).
 # ---------------------------------------------------------------------------
 
+_setuppi: Any = None
+_cfgmgr32: Any = None
+
 if is_windows():
-    _setuppi = ctypes.WinDLL("setupapi.dll", use_last_error=True)  # type: ignore[attr-defined]
-    _cfgmgr32 = ctypes.WinDLL("cfgmgr32.dll", use_last_error=True)  # type: ignore[attr-defined]
+    _win_dll: Any = vars(ctypes)["WinDLL"]
+    _setuppi = _win_dll("setupapi.dll", use_last_error=True)
+    _cfgmgr32 = _win_dll("cfgmgr32.dll", use_last_error=True)
 
     _setuppi.SetupDiGetClassDevsW.restype = wtypes.HANDLE
     _setuppi.SetupDiGetClassDevsW.argtypes = [
@@ -110,9 +114,6 @@ if is_windows():
         wtypes.DWORD,
         wtypes.DWORD,
     ]
-else:
-    _setuppi = None
-    _cfgmgr32 = None
 
 
 def _get_device_property(

@@ -11,12 +11,11 @@ Release: %{release}
 Summary: Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android
 
 License: GPL-3.0-only
-URL: https://github.com/openmobile-suite/openmobile-suite
+URL: https://github.com/CellMax508/OpenMobile-suite
 Source0: %{pkg_name}-%{version}.tar.gz
 BuildArch: noarch
 
 # Dependencias de runtime (Fedora/RHEL nombres de paquetes).
-BuildRequires: python3-devel
 Requires: python3 >= 3.13
 Requires: python3-pyside6
 Requires: python3-pyside6-qtwidgets
@@ -58,15 +57,16 @@ find %{buildroot}/opt/%{pkg_name} -name '*.pyc' -delete 2>/dev/null || true
 
 # Lanzador /usr/bin/openmobile-suite.
 install -d -m 0755 %{buildroot}/usr/bin
-install -m 0755 - <<'LAUNCHER' %{buildroot}/usr/bin/%{pkg_name}
+cat > %{buildroot}/usr/bin/%{pkg_name} <<'LAUNCHER'
 #!/usr/bin/env bash
 export PYTHONPATH="/opt/%{pkg_name}:${PYTHONPATH:-}"
 exec /usr/bin/python3 -m openmobile "$@"
 LAUNCHER
+chmod 0755 %{buildroot}/usr/bin/%{pkg_name}
 
 # .desktop en /usr/share/applications.
 install -d -m 0755 %{buildroot}/usr/share/applications
-install -m 0644 - <<'DESKTOP' %{buildroot}/usr/share/applications/%{pkg_name}.desktop
+cat > %{buildroot}/usr/share/applications/%{pkg_name}.desktop <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=OpenMobile Suite
@@ -79,6 +79,7 @@ Categories=Utility;System;
 Keywords=android;adb;fastboot;firmware;diagnostic;service;
 StartupNotify=true
 DESKTOP
+chmod 0644 %{buildroot}/usr/share/applications/%{pkg_name}.desktop
 
 # Ícono SVG.
 install -d -m 0755 %{buildroot}/usr/share/icons/hicolor/scalable/apps
@@ -102,7 +103,6 @@ rm -rf %{buildroot}
 
 %files
 %license LICENSE
-%doc README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md docs/*
 /opt/%{pkg_name}
 /usr/bin/%{pkg_name}
 /usr/share/applications/%{pkg_name}.desktop

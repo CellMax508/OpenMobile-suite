@@ -60,11 +60,11 @@ Script: `scripts/build_rpm.sh`. Spec: `packaging/rpm/openmobile-suite.spec`. Ins
 
 ### Linux — Arch (en CI)
 
-`packaging/arch/PKGBUILD`. Instala desde código fuente con `makepkg`. Dependencias del repositorio Arch: `python`, `pyside6`, `pyside6-pdf`, `python-pyudev`, `android-tools`.
+`packaging/arch/PKGBUILD`. Instala desde código fuente con `makepkg`. Dependencias del repositorio Arch: `python`, `pyside6`, `python-pyudev`; `android-tools` (ADB/Fastboot) es opcional.
 
 ### Linux — AppImage (en CI)
 
-Script: `scripts/build_appimage.sh`. Incluye Python embebido + dependencias PySide6 para portabilidad entre distribuciones. Resultado: `OpenMobileSuite-<version>-x86_64.AppImage`. Se construye en el job `appimage` de CI (pendiente de la primera corrida real).
+Script: `scripts/build_appimage.sh`. Genera un bundle con PyInstaller (Python 3.13 + PySide6 6.12 + QtPdf) y lo empaqueta en el AppImage, por lo que es portable entre distribuciones. Resultado: `OpenMobileSuite-<version>-x86_64.AppImage`. Se construye en el job `appimage` de CI (pendiente de la primera corrida real).
 
 ### Linux — Flatpak (teórico)
 
@@ -81,7 +81,7 @@ Spec: `packaging/windows/openmobile-suite.spec`. Script: `scripts/build_windows.
 | `test` | ubuntu-latest | ruff, mypy, pytest (offscreen), demo.sh |
 | `deb` | ubuntu-latest | build_deb.sh + artefacto .deb |
 | `rpm` | ubuntu-latest | build_rpm.sh + spec, artefacto .rpm |
-| `arch` | ubuntu-latest | PKGBUILD con namcap |
+| `arch` | archlinux:base-devel (contenedor) | PKGBUILD con namcap |
 | `appimage` | ubuntu-latest | build_appimage.sh + artefacto AppImage |
 | `windows` | windows-latest | ruff, mypy, pytest offscreen, PyInstaller, smoke test --version/--self-test, ZIP artefacto |
 

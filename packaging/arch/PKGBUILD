@@ -4,13 +4,11 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android"
 arch=('any')
-url="https://github.com/openmobile-suite/openmobile-suite"
-license=('GPL3')
-depends=('python>=3.13' 'python-pyside6' 'python-pyside6-addons' 'python-pyudev' 'android-tools')
+url="https://github.com/CellMax508/OpenMobile-suite"
+license=('GPL-3.0-only')
+depends=('python' 'pyside6' 'python-pyudev')
 makedepends=()
-optdepends=('python-pyside6-qtwidgets: QtWidgets módulo de PySide6'
-            'python-pyside6-qtgui: QtGui módulo de PySide6'
-            'python-pyside6-qtpdf: QtPdf módulo de PySide6')
+optdepends=('android-tools: herramientas adb y fastboot')
 source=("openmobile-suite-${pkgver}.tar.gz")
 sha256sums=('SKIP')
 
@@ -26,15 +24,16 @@ package() {
 
     # Lanzador /usr/bin/openmobile-suite.
     install -d -m 0755 "${pkgdir}/usr/bin"
-    install -m 0755 - <<'LAUNCHER' "${pkgdir}/usr/bin/${pkgname}"
+    cat > "${pkgdir}/usr/bin/${pkgname}" <<LAUNCHER
 #!/usr/bin/env bash
-export PYTHONPATH="/opt/${pkgname}:${PYTHONPATH:-}"
-exec /usr/bin/python3 -m openmobile "$@"
+export PYTHONPATH="/opt/${pkgname}:\${PYTHONPATH:-}"
+exec /usr/bin/python3 -m openmobile "\$@"
 LAUNCHER
+    chmod 0755 "${pkgdir}/usr/bin/${pkgname}"
 
     # .desktop en /usr/share/applications.
     install -d -m 0755 "${pkgdir}/usr/share/applications"
-    install -m 0644 - <<'DESKTOP' "${pkgdir}/usr/share/applications/${pkgname}.desktop"
+    cat > "${pkgdir}/usr/share/applications/${pkgname}.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=OpenMobile Suite
@@ -47,6 +46,7 @@ Categories=Utility;System;
 Keywords=android;adb;fastboot;firmware;diagnostic;service;
 StartupNotify=true
 DESKTOP
+    chmod 0644 "${pkgdir}/usr/share/applications/${pkgname}.desktop"
 
     # Ícono SVG.
     install -d -m 0755 "${pkgdir}/usr/share/icons/hicolor/scalable/apps"

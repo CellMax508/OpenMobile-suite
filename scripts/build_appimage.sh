@@ -2,20 +2,23 @@
 # scripts/build_appimage.sh — Construye un AppImage portátil de OpenMobile Suite (Linux).
 #
 # Requisitos (sistema):
-#   appimagetool, desktop-file-utils (opcional), python3, pip
+#   pyinstaller, appimagetool, desktop-file-utils (opcional)
 #
 # Produce: dist/OpenMobileSuite-0.1.0-x86_64.AppImage
 #
-# El AppImage incluye Python embebido + dependencias PySide6 para portabilidad
-# entre distribuciones Linux.
+# El AppImage empaqueta el bundle de PyInstaller (Python 3.13 + PySide6 6.12 +
+# QtPdf) para que sea portable entre distribuciones Linux sin dependencias
+# externas de Python.
 #
-# Estado: se construye en el job `appimage` de CI; falta validación local con appimagetool.
+# Estado: se construye en el job `appimage` de CI.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$REPO_DIR/dist"
-APPDIR="$REPO_DIR/.appimage_staging/AppDir"
+STAGING_DIR="$REPO_DIR/.appimage_staging"
+APPDIR="$STAGING_DIR/AppDir"
 APPIMAGE_TOOL="${APPIMAGE_TOOL:-appimagetool}"
+PYINSTALLER="${PYINSTALLER:-pyinstaller}"
 
 VERSION="0.1.0"
 PKG_NAME="openmobile-suite"
@@ -25,39 +28,40 @@ APPIMAGE_NAME="${APP_NAME}-${VERSION}-x86_64.AppImage"
 echo "== Construyendo AppImage de $APP_NAME v$VERSION =="
 echo "Repo: $REPO_DIR"
 
-# Limpieza previa.
-rm -rf "$REPO_DIR/.appimage_staging" "$DIST_DIR"
+# Limpieza previa (solo lo propio, sin tocar otros artefactos en dist/).
+rm -rf "$STAGING_DIR"
 mkdir -p "$DIST_DIR" "$APPDIR"
 
-# Verificar appimagetool.
-if ! command -v "$APPIMAGE_TOOL" >/dev/null 2>&1; then
+# Verificar herramientas.
+if ! command -v "$PYINSTALLER" >/dev/null 2>&1; then
+    echo "ERROR: '$PYINSTALLER' no está instalado (pip install pyinstaller)." >&2
+    exit 1
+fi
+if ! command -v "$APPIMAGE_TOOL" >/dev/null 2>&1 && [ ! -x "$APPIMAGE_TOOL" ]; then
     echo "ERROR: '$APPIMAGE_TOOL' no está instalado. Instálelo (p. ej. AppImageKit)." >&2
     exit 1
 fi
 
-# 1. Estructura AppDir.
+# 1. Construir el bundle con PyInstaller (Python + PySide6 + QtPdf).
+echo "== Construyendo bundle con PyInstaller =="
+rm -rf "$REPO_DIR/build" "$DIST_DIR/$PKG_NAME"
+"$PYINSTALLER" --noconfirm --clean --distpath "$DIST_DIR" --workpath "$REPO_DIR/build" \
+    "$REPO_DIR/packaging/linux/openmobile-suite.spec"
+
+BUNDLE="$DIST_DIR/$PKG_NAME"
+if [ ! -x "$BUNDLE/$PKG_NAME" ]; then
+    echo "ERROR: no se generó el bundle de PyInstaller en $BUNDLE" >&2
+    exit 1
+fi
+
+# 2. Estructura AppDir.
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" \
-         "$APPDIR/usr/share/icons/hicolor/scalable/apps" "$APPDIR/usr/share/doc/$PKG_NAME"
+         "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
+         "$APPDIR/usr/share/doc/$PKG_NAME"
 
-# 2. Copiar código Python (sin .venv, sin cachés).
-cp -a "$REPO_DIR/openmobile" "$APPDIR/usr/lib/openmobile"
-cp "$REPO_DIR/pyproject.toml" "$APPDIR/usr/lib/openmobile/pyproject.toml" 2>/dev/null || true
-cp "$REPO_DIR/README.md" "$APPDIR/usr/lib/openmobile/README.md" 2>/dev/null || true
-cp "$REPO_DIR/LICENSE" "$APPDIR/usr/lib/openmobile/LICENSE" 2>/dev/null || true
-mkdir -p "$APPDIR/usr/lib/openmobile/scripts"
-cp "$REPO_DIR"/scripts/migrate_*.sql "$APPDIR/usr/lib/openmobile/scripts/" 2>/dev/null || true
-
-find "$APPDIR/usr/lib/openmobile" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
-find "$APPDIR/usr/lib/openmobile" -name '*.pyc' -delete 2>/dev/null || true
-
-# 3. Lanzador dentro del AppDir.
-cat > "$APPDIR/usr/bin/$PKG_NAME" <<LAUNCHER
-#!/usr/bin/env bash
-# Lanzador dentro del AppDir.
-export PYTHONPATH="\${APPDIR:-/usr}/usr/lib/openmobile:\${PYTHONPATH:-}"
-exec /usr/bin/python3 -m openmobile "\$@"
-LAUNCHER
-chmod 755 "$APPDIR/usr/bin/$PKG_NAME"
+# 3. Copiar el bundle completo.
+cp -a "$BUNDLE" "$APPDIR/usr/lib/$PKG_NAME"
+ln -sf "../lib/$PKG_NAME/$PKG_NAME" "$APPDIR/usr/bin/$PKG_NAME"
 
 # 4. .desktop.
 cat > "$APPDIR/usr/share/applications/$PKG_NAME.desktop" <<DESKTOP
@@ -73,11 +77,14 @@ Categories=Utility;System;
 Keywords=android;adb;fastboot;firmware;diagnostic;service;
 StartupNotify=true
 DESKTOP
+cp "$APPDIR/usr/share/applications/$PKG_NAME.desktop" "$APPDIR/$PKG_NAME.desktop"
 
 # 5. Ícono SVG.
 if [ -f "$REPO_DIR/openmobile-suite.svg" ]; then
     cp "$REPO_DIR/openmobile-suite.svg" \
         "$APPDIR/usr/share/icons/hicolor/scalable/apps/$PKG_NAME.svg"
+    cp "$REPO_DIR/openmobile-suite.svg" "$APPDIR/$PKG_NAME.svg"
+    cp "$REPO_DIR/openmobile-suite.svg" "$APPDIR/.DirIcon" 2>/dev/null || true
 else
     echo "WARNING: no se encontró openmobile-suite.svg" >&2
 fi
@@ -93,21 +100,20 @@ done
 # 7. AppRun (punto de entrada del AppImage).
 cat > "$APPDIR/AppRun" <<'APPRUN'
 #!/usr/bin/env bash
-# AppRun: entrada del AppImage. Resuelve APPDIR y ejecuta el lanzador.
+# AppRun: entrada del AppImage. Ejecuta el bundle de PyInstaller incluido.
 APPDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export PYTHONPATH="$APPDIR/usr/lib/openmobile:${PYTHONPATH:-}"
-exec "$APPDIR/usr/bin/openmobile-suite" "$@"
+exec "$APPDIR/usr/lib/openmobile-suite/openmobile-suite" "$@"
 APPRUN
 chmod 755 "$APPDIR/AppRun"
 
-# 8. .DirIcon (ícono del AppImage).
-if [ -f "$REPO_DIR/openmobile-suite.svg" ]; then
-    cp "$REPO_DIR/openmobile-suite.svg" "$APPDIR/.DirIcon" 2>/dev/null || true
-fi
-
-# 9. Construir el AppImage.
+# 8. Construir el AppImage. APPIMAGE_EXTRACT_AND_RUN evita requerir FUSE al
+#    ejecutar appimagetool (útil en CI y contenedores).
 echo "Empaquetando AppImage con $APPIMAGE_TOOL ..."
-"$APPIMAGE_TOOL" "$APPDIR" "$DIST_DIR/$APPIMAGE_NAME"
+APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$APPIMAGE_TOOL" --no-appstream \
+    "$APPDIR" "$DIST_DIR/$APPIMAGE_NAME"
+
+# Limpiar el bundle intermedio para dejar solo el AppImage en dist/.
+rm -rf "$BUNDLE" "$REPO_DIR/build" "$STAGING_DIR"
 
 echo
 echo "== AppImage generado: $DIST_DIR/$APPIMAGE_NAME =="

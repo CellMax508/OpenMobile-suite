@@ -12,14 +12,17 @@
 #
 # Nota: este script se ejecuta en el job `windows` de CI (windows-latest).
 # El ejecutable solo funciona en Windows 10 1809+ / Windows 11 (ver app.py).
-set -StrictVersion -Version 3.0
+Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = Resolve-Path "$PSScriptRoot/.."
 $DistDir = Join-Path $RepoRoot "dist"
+$WorkDir = Join-Path $RepoRoot "build"
 $SpecFile = Join-Path $RepoRoot "packaging/windows/openmobile-suite.spec"
 $Version = "0.1.0"
 $ZipName = "OpenMobileSuite-${Version}-windows-x64.zip"
+
+Set-Location $RepoRoot
 
 Write-Host "== Construyendo paquete Windows de OpenMobile Suite v$Version =="
 Write-Host "Repo: $RepoRoot"
@@ -42,7 +45,11 @@ New-Item -ItemType Directory -Path $DistDir | Out-Null
 
 # 3. Ejecutar PyInstaller con el spec.
 Write-Host "Ejecutando PyInstaller sobre $SpecFile ..."
-pyinstaller --noconfirm --clean $SpecFile
+pyinstaller --noconfirm --clean --distpath $DistDir --workpath $WorkDir $SpecFile
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "PyInstaller falló con código $LASTEXITCODE"
+    exit 1
+}
 
 # 4. Verificar que el exe existe.
 $ExePath = Join-Path $DistDir "openmobile-suite/openmobile-suite.exe"
@@ -60,11 +67,11 @@ Write-Host "ZIP generado: $ZipPath"
 
 # 6. Smoke test del ejecutable: --version y --self-test.
 Write-Host "Ejecutando smoke test (--version) ..."
-& $ExePath --version
-if ($LASTEXITCODE -ne 0) { Write-Error "--version falló"; exit 1 }
+$proc = Start-Process -FilePath $ExePath -ArgumentList "--version" -Wait -PassThru
+if ($proc.ExitCode -ne 0) { Write-Error "--version falló (código $($proc.ExitCode))"; exit 1 }
 
 Write-Host "Ejecutando smoke test (--self-test) ..."
-& $ExePath --self-test
-if ($LASTEXITCODE -ne 0) { Write-Error "--self-test falló"; exit 1 }
+$proc = Start-Process -FilePath $ExePath -ArgumentList "--self-test" -Wait -PassThru
+if ($proc.ExitCode -ne 0) { Write-Error "--self-test falló (código $($proc.ExitCode))"; exit 1 }
 
 Write-Host "== Paquete Windows listo: $ZipPath =="

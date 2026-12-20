@@ -47,8 +47,8 @@ bash scripts/build_rpm.sh
 sudo rpm -i dist/openmobile-suite-0.1.0-1.noarch.rpm
 ```
 
-El script requiere `rpmbuild` y `rpmdevtools`. En CI (ubuntu-latest) se instalan
-con `sudo apt-get install -y rpm rpmdevtools`.
+El script requiere `rpmbuild` (paquete `rpm` en Debian/Ubuntu). En CI
+(ubuntu-latest) se instala con `sudo apt-get install -y rpm`.
 
 ### Opción 1.c: Arch Linux (PKGBUILD)
 
@@ -56,7 +56,8 @@ con `sudo apt-get install -y rpm rpmdevtools`.
 makepkg -si packaging/arch/PKGBUILD
 ```
 
-La validación estática se hace con `namcap packaging/arch/PKGBUILD`.
+La validación estática se hace con `namcap packaging/arch/PKGBUILD` (en CI
+dentro de un contenedor Arch Linux).
 
 ### Opción 1.d: AppImage (portable, cualquier Linux x86_64)
 
@@ -66,8 +67,10 @@ chmod +x dist/OpenMobileSuite-0.1.0-x86_64.AppImage
 ./dist/OpenMobileSuite-0.1.0-x86_64.AppImage
 ```
 
-Requiere `appimagetool` (se descarga automáticamente en CI), `fuse2fs`,
-`squashfs-tools`, `desktop-file-utils` y `xz-utils`.
+Requiere `pyinstaller` (`pip install pyinstaller`) y `appimagetool` (se
+descarga automáticamente en CI), además de `squashfs-tools`,
+`desktop-file-utils` y `xz-utils`. El AppImage incluye Python 3.13 y PySide6
+6.12 (bundle de PyInstaller), por lo que es portable entre distribuciones.
 
 ### Opción 1.e: Windows 10/11
 
