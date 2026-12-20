@@ -122,6 +122,60 @@ La sección **Electrónica** (clave `electronics`) se construye desde
   con `objectName="LimitedWarning"` y los botones de importar y cargar quedan
   deshabilitados.
 
+## 6. Servicio técnico (ETAPA 9)
+
+La sección **Servicio técnico** (clave `service`) se construye desde
+`openmobile.ui.service_center_view.ServiceCenterView` y se alimenta de
+`openmobile.services.service_center_view.ServiceCenterService` (ver
+`docs/ARQUITECTURA.md`, sección 10).
+
+Ofrece cuatro pestañas:
+
+- **Clientes:** tabla con ID, nombre, documento, teléfono y email. Botones
+  Agregar, Editar (diálogo con `QInputDialog`/`QLineEdit`) y Eliminar con
+  confirmación (`QMessageBox`). Los equipos y órdenes vinculados quedan con
+  cliente sin asignar (`ON DELETE SET NULL`).
+- **Equipos:** tabla con ID, cliente, marca, modelo, serial, estado y problema.
+  Alta/edición con selector de cliente y combo de estado. Eliminación con
+  confirmación; las órdenes vinculadas quedan con equipo sin asignar.
+- **Órdenes:** tabla con ID, cliente, equipo, estado, total y resumen. Detalle
+  con tabla de ítems (tipo, descripción, cantidad, subtotal), cambio de estado
+  (`QInputDialog.getItem`), agregar/editar/eliminar ítems con cantidad y precio
+  unitario, y botones **Exportar CSV** y **Exportar PDF** (`QFileDialog` a
+  `export_dir`; PDF con `QPdfWriter` + `QTextDocument`). El total se calcula
+  como suma(quantity * unit_price).
+- **Repuestos:** tabla con ID, nombre, código, cantidad, stock mínimo, precio
+  unitario y estado. Las filas con `quantity <= min_stock` se resaltan con
+  `QColor("#ffcccc")` y el estado "BAJO STOCK". Alta, edición y eliminación.
+
+En modo limitado, se muestra un `QLabel` con `objectName="LimitedWarning"` y
+los botones de exportación quedan deshabilitados; el resto de la UI sigue
+usable porque la base de datos vive en NVMe.
+
+## 6. Configuración
+
+La sección **Electrónica** (clave `electronics`) se construye desde
+`openmobile.ui.electronics_view.ElectronicsView` e integra:
+
+- **Importación de documentos:** PDF, imágenes y archivos Gerber (RS-274X) al
+  HDD en `electronics_dir` (`data_root/electronics`). Cada documento se
+  registra en `electronic_documents` con ruta relativa, SHA-256 y tamaño
+  (nunca BLOBs).
+- **Visor (`DocumentCanvas`):** renderiza páginas PDF (QtPdf), imágenes y
+  archivos Gerber en una `QGraphicsScene` con zoom, pan y paginación. Los
+  marcadores se dibujan como ítems de escena que se mantienen nítidos bajo
+  zoom y pan.
+- **Anotaciones por página:** coordenadas normalizadas (0..1) por página,
+  persistidas en `electronic_annotations`. Se agregan al hacer clic sobre el
+  canvas y persisten entre recreaciones de la vista.
+- **Panel de capas (Gerber):** lista de capas con visibilidad y color por capa.
+  Alternar una capa re-renderiza el Gerber sin recargar el archivo.
+- **Zoom:** botones Acercar / Alejar / Ajustar a la vista con etiqueta de
+  porcentaje.
+- **Modo limitado:** cuando el HDD no está disponible, se muestra un `QLabel`
+  con `objectName="LimitedWarning"` y los botones de importar y cargar quedan
+  deshabilitados.
+
 ## 6. Configuración
 
 Muestra el modo de almacenamiento (normal o limitado), las rutas reales del

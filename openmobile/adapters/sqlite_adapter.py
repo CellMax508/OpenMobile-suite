@@ -9,7 +9,7 @@ from pathlib import Path
 from openmobile.core.audit import AuditEntry
 from openmobile.core.storage import StorageManager
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "scripts"
 
 

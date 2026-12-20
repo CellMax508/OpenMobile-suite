@@ -4,9 +4,9 @@ Suite de diagnóstico, gestión de firmware, backup de datos y servicio técnico
 para dispositivos móviles Android. Escritura en Python 3.13 con PySide6 (Qt 6)
 y SQLite. Ejecuta como usuario normal sobre Debian 13.
 
-> **Estado:** ETAPA 2 completada (interfaz con sidebar de 10 secciones, tema,
-> pantalla de Inicio con estado vacío real, historial de auditoría y carga de
-> plugins). Los módulos funcionales llegan en las etapas 3–9.
+> **Estado:** ETAPA 9 completada (servicio técnico: clientes, equipos, órdenes de
+> trabajo, repuestos e informes PDF/CSV; módulos funcionales etapas 3–9
+> implementados). ETAPA 10 pendiente (.deb, docs final, rendimiento).
 
 ## 1. Requisitos
 
@@ -99,7 +99,11 @@ openmobile-suite/
 │   │   └── storage.py
 │   ├── services/
 │   │   ├── audit_service.py
-│   │   └── home_service.py
+│   │   ├── home_service.py
+│   │   ├── device_service.py
+│   │   ├── service_center_service.py
+│   │   ├── data_service.py
+│   │   └── electronics_service.py
 │   ├── adapters/
 │   │   └── sqlite_adapter.py
 │   ├── plugins/
@@ -107,15 +111,29 @@ openmobile-suite/
 │   └── ui/
 │       ├── main_window.py
 │       ├── theme.py
-│       └── views.py
+│       ├── views.py
+│       ├── service_center_view.py
+│       ├── firmware_view.py
+│       ├── reports_view.py
+│       ├── data_admin_view.py
+│       ├── electronics_view.py
+│       ├── electronics_canvas.py
+│       └── vendor_lab_view.py
 ├── scripts/
-│   └── migrate_001_initial.sql
+│   ├── migrate_001_initial.sql
+│   ├── migrate_002_devices.sql
+│   ├── migrate_003_firmware.sql
+│   ├── migrate_004_backups.sql
+│   ├── migrate_005_backup_type.sql
+│   ├── migrate_006_electronics.sql
+│   └── migrate_007_service_center.sql
 └── tests/
     ├── conftest.py
     ├── test_db.py
     ├── test_plugins.py
     ├── test_storage.py
-    └── test_ui.py
+    ├── test_ui.py
+    └── test_service_center.py
 ```
 
 ## 4. Almacenamiento

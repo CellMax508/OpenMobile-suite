@@ -76,8 +76,9 @@ Archivos:
 - `scripts/migrate_004_backups.sql` — tabla `app_backups` (versión 4), **sin** columna `backup_type`.
 - `scripts/migrate_005_backup_type.sql` — agrega `backup_type TEXT NOT NULL DEFAULT 'apk'` a `app_backups` (versión 5).
 - `scripts/migrate_006_electronics.sql` — tablas `electronic_documents` y `electronic_annotations` (versión 6).
+- `scripts/migrate_007_service_center.sql` — tablas `clients`, `equipment`, `work_orders`, `work_order_items` y `spare_parts` (versión 7).
 
-`SCHEMA_VERSION` vive en `openmobile/adapters/sqlite_adapter.py` (valor actual: 6).
+`SCHEMA_VERSION` vive en `openmobile/adapters/sqlite_adapter.py` (valor actual: 7).
 
 ```sql
 -- Migración 001: esquema inicial

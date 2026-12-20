@@ -6,6 +6,7 @@
 ## Estado actual
 
 - **ETAPA 8 completada:** Electrónica — visor PDF (QtPdf), imágenes y Gerber (RS-274X) con panel de capas (visibilidad y color por capa), zoom/pan/paginación, anotaciones por página (coordenadas 0..1) persistidas en SQLite con ON DELETE CASCADE, modo limitado con LimitedWarning, migración 006 (electronic_documents + electronic_annotations), tests nuevos (parser Gerber, UI con pytest-qt offscreen, servicio, migración), ruff/mypy limpios y pytest verde.
+- **ETAPA 9 completada:** Servicio técnico — CRM de clientes, equipos, órdenes de trabajo, repuestos e informes PDF/CSV. Migración 007 (5 tablas: clients, equipment, work_orders, work_order_items, spare_parts), SCHEMA_VERSION=7, ServiceCenterService con CRUD completo, validaciones ValueError, total de orden como suma(quantity*unit_price), auditoría por mutación, informes HTML/CSV, ServiceCenterView con 4 pestañas, resaltado de bajo stock, modo limitado con LimitedWarning, tests nuevos con pytest-qt offscreen, ruff/mypy limpios y pytest verde.
 - **ETAPA 7 completada:** VendorPlugin con detección por getprop, plugins Pixel y Motorola, VendorLabView (key vendor_lab), modo limitado con LimitedWarning (la detección en memoria y las referencias de sólo lectura siguen habilitadas; sólo las acciones que escriben en el volumen quedan deshabilitadas), tests de descubrimiento, detección, metadatos, fuentes y notices, modo limitado/normal e integración real.
 - **ETAPA 6 completada:** Backups por app (APK y datos), explorador de archivos, APKs, restauración. Migración 005 (backup_type) y list_backups() con logging de errores.
 - **ETAPA 5 completada:** Catálogo de firmware, verificación de checksums, staging en NVMe, y flashing guiado con confirmación tipada.
@@ -26,7 +27,7 @@
 | 6 | Datos | backups, explorador de archivos, APKs, restauración | backup por app, explorador vía adb shell, instalación/desinstalación de APK | completada |
 | 7 | Multimarca | VendorPlugin + al menos Pixel y Motorola completos | interfaz definida, dos plugins implementados | completada |
 | 8 | Electrónica | visor PDF (QtPdf), imágenes, Gerber, capas, zoom, marcadores, anotaciones en DB | visor funciona, anotaciones persistidas | completada |
-| 9 | Servicio técnico | CRM completo: clientes, equipos, órdenes, repuestos, informes PDF/CSV | CRM operativo en SQLite NVMe | pendiente |
+| 9 | Servicio técnico | CRM completo: clientes, equipos, órdenes, repuestos, informes PDF/CSV | CRM operativo en SQLite NVMe | completada |
 | 10 | Pruebas, .deb, docs final, rendimiento | paquete .deb nativo, docs finales, <300 MB RAM, arranque <3 s | .deb construye, docs completas, presupuestos cumplidos | pendiente |
 
 ## Definition of Done (común a todas las etapas)

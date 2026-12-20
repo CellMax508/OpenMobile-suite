@@ -49,6 +49,14 @@ todas las rutas de la aplicación. Expone:
 5. **Antes de flashear:** copiar la imagen al staging NVMe, verificar checksum y
    recién entonces ejecutar fastboot.
 
+### Informes del servicio técnico (ETAPA 9)
+
+Los informes de órdenes de trabajo (CSV y PDF) se escriben en el HDD bajo
+`export_dir` (`data_root/exports`), elegidos por el usuario mediante
+`QFileDialog`. La base de datos no guarda BLOBs: solo los archivos de informe
+viven en el HDD. En modo limitado, la exportación queda deshabilitada y no se
+crean directorios alternativos.
+
 ## 5. Modo limitado
 
 Cuando el data root (HDD) no está disponible al arranque:

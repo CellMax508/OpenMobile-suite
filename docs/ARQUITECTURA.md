@@ -103,6 +103,32 @@ y usa `openmobile.ui.electronics_canvas.DocumentCanvas` para el renderizado.
 Modo limitado: si el HDD no está disponible al arranque, la sección muestra banner
 visible y deshabilita importar/cargar, sin crear el data root dentro de `/`.
 
+## 10. Servicio técnico (ETAPA 9)
+
+La sección Servicio técnico se construye desde `openmobile.ui.service_center_view.ServiceCenterView`
+y usa `openmobile.services.service_center_service.ServiceCenterService` para la lógica de negocio.
+
+- `scripts/migrate_007_service_center.sql`: crea 5 tablas en SQLite NVMe — `clients`, `equipment`,
+  `work_orders`, `work_order_items` y `spare_parts` — con claves foráneas (`ON DELETE SET NULL`
+  para cliente/equipo, `ON DELETE CASCADE` para ítems de orden), `CHECK` constraints
+  (status válidos, quantity > 0, unit_price >= 0, stock >= 0) e índices. Sin BLOBs.
+- `services/service_center_service.py`: `ServiceCenterService` con CRUD completo de clientes,
+  equipos, órdenes de trabajo, ítems y repuestos; validaciones con `ValueError` (status/kind
+  inválidos, quantity <= 0, nombre vacío, stock negativo, FK inexistente); total de orden =
+  suma(quantity * unit_price); cada mutación registra `AuditService.log(action, result, target=...)`.
+  Genera informes `build_order_report_html` y `build_order_report_csv` que devuelven `str` (la
+  vista escribe el archivo en el HDD vía `export_dir`). En modo limitado, exportar falla con
+  `RuntimeError` claro sin crear directorios alternativos.
+- `ui/service_center_view.py`: `ServiceCenterView` con pestañas Clientes, Equipos, Órdenes y
+  Repuestos. Diálogos de alta/edición (`_ClientDialog`, `_EquipmentDialog`, `_WorkOrderItemDialog`,
+  `_SparePartDialog`), confirmación al borrar, resaltado de repuestos bajo stock con
+  `QColor("#ffcccc")`, exportación CSV/PDF mediante `QFileDialog` a `export_dir` (PDF con
+  `QPdfWriter` + `QTextDocument`), advertencia `QLabel` `objectName="LimitedWarning"` visible en
+  modo limitado y exportaciones deshabilitadas (el resto de la UI sigue usable porque la DB está
+  en NVMe).
+- Dataclasses `@dataclass(frozen=True)`: `Client`, `Equipment`, `WorkOrder`, `WorkOrderItem`,
+  `SparePart`, `WorkOrderDetail`.
+
 ## 9. Interfaz y plugins (ETAPA 2)
 
 - `core/sections.py`: fuente única de las 10 secciones de la sidebar.

@@ -478,6 +478,15 @@ def build_section_view(
         db_electronics: SQLiteAdapter = home_service.audit.db
         service = ElectronicsService(storage, db_electronics, AuditService(db_electronics))
         return ElectronicsView(service, storage)
+    if section.key == "service":
+        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
+        from openmobile.services.audit_service import AuditService
+        from openmobile.services.service_center_service import ServiceCenterService
+        from openmobile.ui.service_center_view import ServiceCenterView
+
+        db_service: SQLiteAdapter = home_service.audit.db
+        service_center = ServiceCenterService(storage, db_service, AuditService(db_service))
+        return ServiceCenterView(service_center, storage)
     if section.key == "settings":
         return SettingsView(storage)
     return ModulePlaceholderView(
