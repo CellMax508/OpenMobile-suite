@@ -1,11 +1,23 @@
 # Guía de Instalación - OpenMobile Suite
 
-Esta guía detalla cómo instalar y ejecutar OpenMobile Suite en Debian 13 (Trixie).
+Esta guía detalla cómo instalar y ejecutar OpenMobile Suite en Debian 13 (Trixie)
+y otras distribuciones soportadas.
+
+## Paquetes disponibles
+
+| Formato | Plataforma | Script / Generador |
+|---|---|---|
+| `.deb` | Debian 13 / Ubuntu | `scripts/build_deb.sh` |
+| `.rpm` | Fedora / openSUSE | `scripts/build_rpm.sh` + `packaging/rpm/openmobile-suite.spec` |
+| Arch (PKGBUILD) | Arch Linux | `packaging/arch/PKGBUILD` |
+| AppImage | Cualquier Linux x86_64 | `scripts/build_appimage.sh` |
+| ZIP / ejecutable | Windows 10/11 | `scripts/build_windows.ps1` + `packaging/windows/openmobile-suite.spec` |
 
 ## Requisitos del Sistema
-- **SO:** Debian 13 "Trixie" (o compatible).
-- **Python:** 3.13+.
-- **Arquitectura:** amd64 / all.
+- **SO:** Debian 13 "Trixie" (o compatible), Fedora, openSUSE, Arch Linux o
+  Windows 10/11.
+- **Python:** 3.13+ (en Windows el ejecutable de PyInstaller ya lo incluye).
+- **Arquitectura:** amd64 / all (Linux); x86_64 (Windows, AppImage).
 
 ## Opción 1: Instalación vía Paquete .deb (Recomendado)
 
@@ -24,6 +36,51 @@ sudo apt install -f
 ```
 
 La aplicación aparecerá en el menú de aplicaciones bajo la categoría "Utilidades".
+
+### Opción 1.b: Paquete `.rpm` (Fedora / openSUSE)
+
+```bash
+# Construir el .rpm
+bash scripts/build_rpm.sh
+
+# Instalar
+sudo rpm -i dist/openmobile-suite-0.1.0-1.noarch.rpm
+```
+
+El script requiere `rpmbuild` y `rpmdevtools`. En CI (ubuntu-latest) se instalan
+con `sudo apt-get install -y rpm rpmdevtools`.
+
+### Opción 1.c: Arch Linux (PKGBUILD)
+
+```bash
+makepkg -si packaging/arch/PKGBUILD
+```
+
+La validación estática se hace con `namcap packaging/arch/PKGBUILD`.
+
+### Opción 1.d: AppImage (portable, cualquier Linux x86_64)
+
+```bash
+bash scripts/build_appimage.sh
+chmod +x dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+./dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+```
+
+Requiere `appimagetool` (se descarga automáticamente en CI), `fuse2fs`,
+`squashfs-tools`, `desktop-file-utils` y `xz-utils`.
+
+### Opción 1.e: Windows 10/11
+
+En una máquina Windows (CI: `windows-latest`):
+
+```powershell
+pwsh scripts/build_windows.ps1
+```
+
+Esto genera el ejecutable PyInstaller, ejecuta los smoke tests
+`--version` y `--self-test`, y crea el ZIP portable en
+`dist/OpenMobileSuite-0.1.0-windows-x64.zip`. Requiere Windows 10 o 11;
+**Windows 7/8 no son soportados** (ver `docs/WINDOWS_LEGACY.md`).
 
 ## Opción 2: Instalación para Desarrollo (Venv)
 

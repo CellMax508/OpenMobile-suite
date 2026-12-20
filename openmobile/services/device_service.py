@@ -13,7 +13,12 @@ from openmobile.adapters.adb_adapter import AdbAdapter
 from openmobile.adapters.device_repository import DeviceRepository
 from openmobile.adapters.fastboot_adapter import FastbootAdapter
 from openmobile.adapters.sqlite_adapter import SQLiteAdapter
-from openmobile.adapters.usb_adapter import UsbAdapter, UsbHotplugMonitor
+from openmobile.adapters.usb_adapter import (
+    UsbAdapter,
+    UsbHotplugMonitor,
+    create_usb_adapter,
+    create_usb_hotplug,
+)
 from openmobile.core.device import (
     TRANSPORT_ADB,
     TRANSPORT_FASTBOOT,
@@ -73,8 +78,8 @@ class DeviceService(QObject):
         self._config = config
         self._adb = adb or AdbAdapter()
         self._fastboot = fastboot or FastbootAdapter()
-        self._usb = usb or UsbAdapter()
-        self._hotplug = hotplug or UsbHotplugMonitor(self._usb)
+        self._usb = usb or create_usb_adapter()
+        self._hotplug = hotplug or create_usb_hotplug(self._usb)
         self._repo = DeviceRepository(db)
         self._poll_interval_ms = poll_interval_ms
 
@@ -435,7 +440,7 @@ class DeviceService(QObject):
             fastboot_listing.error or "disponible",
         )
         usb_status = ToolStatus(
-            "USB (pyudev)",
+            "USB",
             usb_listing.error is None,
             usb_listing.error or "activo",
         )

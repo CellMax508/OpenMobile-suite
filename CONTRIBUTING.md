@@ -39,6 +39,10 @@ bash scripts/build_deb.sh
 Todas deben terminar sin errores. Los tests usan `QT_QPA_PLATFORM=offscreen` y
 bases de datos temporales; nunca deben tocar `~/.local/share/openmobile-suite`.
 
+Los paquetes `.rpm`, Arch (PKGBUILD), AppImage y Windows quedan pendientes de
+CI en este entorno (no hay `rpmbuild`, `appimagetool` ni runner de Windows
+localmente) — se validan en GitHub Actions (ver `.github/workflows/ci.yml`).
+
 ## Reglas de desarrollo
 
 - **Sin hardware simulado:** no inventar dispositivos, salidas de `adb`/`fastboot`
@@ -71,9 +75,13 @@ bases de datos temporales; nunca deben tocar `~/.local/share/openmobile-suite`.
 | `openmobile/services/` | Lógica de negocio y auditoría |
 | `openmobile/ui/` | Vistas PySide6 y tema |
 | `openmobile/plugins/` | Plugins de fabricante integrados |
-| `scripts/` | Migraciones SQL, demo, benchmark y build `.deb` |
+| `scripts/` | Migraciones SQL, demo, benchmark y build scripts (`.deb`, `.rpm`, AppImage, todos) |
 | `tests/` | Pruebas unitarias, de UI y de integración opcional |
 | `debian/` | Metadatos del paquete `.deb` |
+| `packaging/rpm/` | Spec y metadatos del paquete `.rpm` |
+| `packaging/arch/` | PKGBUILD de Arch Linux |
+| `packaging/windows/` | Spec de PyInstaller, `.ico` e ícono para Windows |
+| `.github/workflows/ci.yml` | CI: tests, `.deb`, `.rpm`, Arch, AppImage y Windows |
 
 ## Commits y pull requests
 

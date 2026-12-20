@@ -4,6 +4,7 @@
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![PySide6 6.12](https://img.shields.io/badge/Qt-PySide6_6.12-41CD52?logo=qt&logoColor=white)
 ![Plataforma: Debian 13](https://img.shields.io/badge/plataforma-Debian_13-A81D33?logo=debian&logoColor=white)
+![Paquetes: .deb .rpm Arch AppImage Windows](https://img.shields.io/badge/paquetes-.deb%20.rpm%20Arch%20AppImage%20Windows-555.svg)
 
 Suite de escritorio libre para diagnóstico, gestión de firmware, backup de datos
 y servicio técnico de dispositivos móviles Android. Escrita en **Python 3.13**
@@ -11,7 +12,9 @@ con **PySide6 (Qt 6.12)** y **SQLite**. Pensada para ejecutarse como usuario
 normal en Debian 13, sin Electron, QtWebEngine, Docker ni `sudo`.
 
 > **Estado:** versión **0.1.0**, funcionalidad completa (etapas 1–10),
-> empaquetado nativo `.deb`, pruebas automatizadas, benchmark y documentación.
+> empaquetado nativo `.deb` (Debian 13), `.rpm` (Fedora/openSUSE), Arch
+> PKGBUILD, AppImage portable y Windows 10/11 (PyInstaller); pruebas
+> automatizadas, benchmark y documentación.
 
 ## Características
 
@@ -46,13 +49,19 @@ normal en Debian 13, sin Electron, QtWebEngine, Docker ni `sudo`.
 
 ## Requisitos
 
-- Debian 13 (Trixie) o distribución compatible, arquitectura `amd64`/`all`.
-- Python 3.13.
-- PySide6 6.12: `PySide6-Essentials` y `PySide6-Pdf` (QtPdf).
-- `pyudev`.
+- **Debian 13 (Trixie) o compatible** (recomendado): arquitectura `amd64`/`all`,
+  Python 3.13, PySide6 6.12 (`PySide6-Essentials` y `PySide6-Pdf`/QtPdf),
+  `pyudev`.
+- **Fedora / openSUSE (.rpm):** Python 3.13+, PySide6 6.12, `pyudev`, `adb` y
+  `fastboot`.
+- **Arch Linux (PKGBUILD):** `python>=3.13`, `python-pyside6`,
+  `python-pyudev`, `android-tools`.
+- **AppImage portable:** ninguna dependencia de sistema (incluye todo).
+- **Windows 10/11:** Python 3.13 no es necesario para el usuario final (el
+  ejecutable de PyInstaller lo incluye); requiere Windows 10 o 11. Windows 7/8
+  no son soportados — ver `docs/WINDOWS_LEGACY.md`.
 - Opcional para trabajar con dispositivos reales: `adb` y `fastboot` del
-  sistema (`sudo apt install adb fastboot android-sdk-platform-tools-common`) y
-  pertenecer al grupo `plugdev`.
+  sistema y pertenecer al grupo `plugdev` (Linux).
 - Para el paquete `.deb`: `python3-pyside6.qtwidgets`, `python3-pyside6.qtgui`,
   `python3-pyside6.qtpdf` y `python3-pyudev` del sistema.
 
@@ -66,6 +75,38 @@ sudo apt install ./dist/openmobile-suite_0.1.0_all.deb
 
 Luego abrí **OpenMobile Suite** desde el menú de aplicaciones o ejecutá
 `openmobile-suite`.
+
+### Paquete `.rpm` (Fedora / openSUSE)
+
+```bash
+sudo rpm -i dist/openmobile-suite-0.1.0-1.noarch.rpm
+```
+
+Luego ejecutá `openmobile-suite`.
+
+### Arch Linux (PKGBUILD)
+
+```bash
+makepkg -si packaging/arch/PKGBUILD
+```
+
+Luego ejecutá `openmobile-suite`.
+
+### AppImage (portable, cualquier Linux)
+
+```bash
+chmod +x dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+./dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+```
+
+### Windows 10/11
+
+Descirá `dist/OpenMobileSuite-0.1.0-windows-x64.zip` (generado en CI),
+descomprimilo y ejecutá `openmobile-suite.exe`. El instalador opcional NSIS
+/ Inno Setup puede generarse a partir del mismo paquete. El ejecutable
+incluye Python 3.13 y PySide6 6.12, por lo que no hace falta instalar nada
+en el sistema. **Windows 7/8 no son soportados** — ver
+`docs/WINDOWS_LEGACY.md`.
 
 ### Desde el código fuente
 
@@ -145,6 +186,8 @@ tests/         pruebas unitarias, de UI e integración
 - [Plugins de usuario](docs/PLUGINS.md)
 - [Dependencias y licencias](docs/DEPENDENCIAS.md)
 - [Empaquetado `.deb`](docs/EMPAQUETADO.md)
+- [Soporte de plataformas](docs/PLATAFORMAS.md)
+- [Windows 7/8 y puerto legado](docs/WINDOWS_LEGACY.md)
 - [Demo reproducible](docs/DEMO.md)
 - [Rendimiento](docs/RENDIMIENTO.md)
 - [Plan del proyecto](PLAN.md)

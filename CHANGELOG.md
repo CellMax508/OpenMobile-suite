@@ -29,9 +29,25 @@ y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   disponible.
 - Paquete `.deb` nativo (`scripts/build_deb.sh`), lanzador, entrada `.desktop`
   e ícono SVG.
+- Empaquetado multiplataforma: `.rpm` (`scripts/build_rpm.sh` +
+  `packaging/rpm/openmobile-suite.spec`), Arch Linux (PKGBUILD),
+  AppImage portable (`scripts/build_appimage.sh`) y Windows 10/11
+  (PyInstaller, `scripts/build_windows.ps1` +
+  `packaging/windows/openmobile-suite.spec`).
+- `scripts/build_all_linux.sh` para orquestar `.deb`, `.rpm` y AppImage.
 - Documentación completa en `docs/` y demo reproducible (`scripts/demo.sh`).
 - Benchmark de rendimiento (`scripts/bench_perf.py`).
-- Integración continua (ruff, mypy, pytest y construcción del `.deb`).
+- Integración continua (ruff, mypy, pytest, `.deb`, `.rpm`, Arch, AppImage y
+  Windows).
+- `docs/PLATAFORMAS.md`: matriz de soporte de plataformas y empaquetado.
+- `docs/WINDOWS_LEGACY.md`: plan de puerto legado para Windows 7/8
+  (rama/versión independiente; no se declara soporte en esta versión).
+- Abstracción multiplataforma: `openmobile/core/platform_support.py` y
+  `openmobile/adapters/usb_interface.py`; backend USB nativo de Windows
+  (SetupAPI/CfgMgr32 vía ctypes, sin importar pyudev) y pyudev en Linux.
+- Detección de versión de Windows al inicio: si < Windows 10, mensaje claro y
+  salida limpia sin tracebacks.
+- Flags CLI `--version` e `--self-test` para smoke tests de empaquetado.
 
 ### Cambiado
 

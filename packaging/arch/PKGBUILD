@@ -1,0 +1,70 @@
+# Maintainer: OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com>
+pkgname=openmobile-suite
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android"
+arch=('any')
+url="https://github.com/openmobile-suite/openmobile-suite"
+license=('GPL3')
+depends=('python>=3.13' 'python-pyside6' 'python-pyside6-addons' 'python-pyudev' 'android-tools')
+makedepends=()
+optdepends=('python-pyside6-qtwidgets: QtWidgets módulo de PySide6'
+            'python-pyside6-qtgui: QtGui módulo de PySide6'
+            'python-pyside6-qtpdf: QtPdf módulo de PySide6')
+source=("openmobile-suite-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+    # Código Python en /opt/openmobile-suite.
+    install -d -m 0755 "${pkgdir}/opt/${pkgname}"
+    cp -a "${srcdir}/openmobile" "${pkgdir}/opt/${pkgname}/openmobile"
+    cp -a "${srcdir}/scripts" "${pkgdir}/opt/${pkgname}/scripts" 2>/dev/null || true
+
+    # Eliminar cachés de Python.
+    find "${pkgdir}/opt/${pkgname}" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
+    find "${pkgdir}/opt/${pkgname}" -name '*.pyc' -delete 2>/dev/null || true
+
+    # Lanzador /usr/bin/openmobile-suite.
+    install -d -m 0755 "${pkgdir}/usr/bin"
+    install -m 0755 - <<'LAUNCHER' "${pkgdir}/usr/bin/${pkgname}"
+#!/usr/bin/env bash
+export PYTHONPATH="/opt/${pkgname}:${PYTHONPATH:-}"
+exec /usr/bin/python3 -m openmobile "$@"
+LAUNCHER
+
+    # .desktop en /usr/share/applications.
+    install -d -m 0755 "${pkgdir}/usr/share/applications"
+    install -m 0644 - <<'DESKTOP' "${pkgdir}/usr/share/applications/${pkgname}.desktop"
+[Desktop Entry]
+Type=Application
+Name=OpenMobile Suite
+GenericName=Suite de diagnóstico y servicio técnico móvil
+Comment=Diagnóstico, firmware, datos y servicio técnico de dispositivos Android
+Exec=/usr/bin/${pkgname}
+Icon=${pkgname}
+Terminal=false
+Categories=Utility;System;
+Keywords=android;adb;fastboot;firmware;diagnostic;service;
+StartupNotify=true
+DESKTOP
+
+    # Ícono SVG.
+    install -d -m 0755 "${pkgdir}/usr/share/icons/hicolor/scalable/apps"
+    install -m 0644 "${srcdir}/openmobile-suite.svg" \
+        "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${pkgname}.svg" 2>/dev/null || true
+
+    # Documentación y licencia.
+    install -d -m 0755 "${pkgdir}/usr/share/doc/${pkgname}"
+    cp -a "${srcdir}/LICENSE" "${pkgdir}/usr/share/doc/${pkgname}/copyright" 2>/dev/null || true
+    cp -a "${srcdir}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md" 2>/dev/null || true
+    for doc in docs/DEMO.md docs/RENDIMIENTO.md docs/INSTALACION.md docs/EMPAQUETADO.md \
+               docs/PLUGINS.md CHANGELOG.md CONTRIBUTING.md SECURITY.md docs/PLATAFORMAS.md; do
+        [ -f "${srcdir}/${doc}" ] && cp "${srcdir}/${doc}" \
+            "${pkgdir}/usr/share/doc/${pkgname}/" 2>/dev/null || true
+    done
+
+    # Permisos.
+    find "${pkgdir}" -type d -exec chmod 0755 {} + 2>/dev/null || true
+    find "${pkgdir}/usr/bin" -type f -exec chmod 0755 {} + 2>/dev/null || true
+    find "${pkgdir}/opt" -type f -exec chmod 0644 {} + 2>/dev/null || true
+}

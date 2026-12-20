@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from openmobile.adapters.commands import CommandRunner, run_command
 from openmobile.core.device import FastbootDevice, FastbootListing
+from openmobile.core.platform_support import resolve_fastboot
 
 
 def parse_fastboot_devices(output: str) -> tuple[FastbootDevice, ...]:
@@ -27,11 +28,11 @@ class FastbootAdapter:
         self,
         runner: CommandRunner = run_command,
         *,
-        executable: str = "fastboot",
+        executable: str | None = None,
         timeout: float = 5.0,
     ) -> None:
         self._runner = runner
-        self._executable = executable
+        self._executable = executable or resolve_fastboot()
         self._timeout = timeout
 
     def list_devices(self) -> FastbootListing:

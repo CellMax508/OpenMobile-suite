@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from openmobile.core.platform_support import CREATE_NO_WINDOW
+
 
 @dataclass(frozen=True)
 class CommandResult:
@@ -50,6 +52,7 @@ def run_command(args: Sequence[str], *, timeout: float = 5.0) -> CommandResult:
             capture_output=True,
             text=True,
             check=False,
+            creationflags=CREATE_NO_WINDOW,
         )
     except FileNotFoundError:
         return CommandResult(
@@ -90,6 +93,7 @@ def run_command_bytes(args: Sequence[str], *, timeout: float = 10.0) -> BinaryCo
             timeout=timeout,
             capture_output=True,
             check=False,
+            creationflags=CREATE_NO_WINDOW,
         )
     except FileNotFoundError:
         return BinaryCommandResult(

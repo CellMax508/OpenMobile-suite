@@ -18,3 +18,11 @@ htmlcov/
 .DS_Store
 *.swp
 .build_deb_staging/
+*.exe
+*.msi
+*.AppImage
+*.rpm
+*.zip
+*.ico
+!packaging/windows/openmobile-suite.ico
+.build_rpm_staging/

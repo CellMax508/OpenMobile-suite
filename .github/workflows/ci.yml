@@ -49,7 +49,7 @@ jobs:
         run: bash scripts/demo.sh
 
   deb:
-    name: Paquete .deb
+    name: Paquete .deb (Debian 13)
     runs-on: ubuntu-latest
     needs: test
     steps:
@@ -68,4 +68,122 @@ jobs:
         with:
           name: openmobile-suite-deb
           path: dist/*.deb
+          if-no-files-found: error
+
+  rpm:
+    name: Paquete .rpm (Fedora / openSUSE)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar herramientas de empaquetado RPM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm rpmdevtools
+
+      - name: Construir .rpm
+        run: bash scripts/build_rpm.sh
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmobile-suite-rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  arch:
+    name: Paquete Arch (PKGBUILD)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar herramientas de empaquetado Arch
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot namcap
+
+      - name: Validar PKGBUILD con namcap
+        run: namcap packaging/arch/PKGBUILD
+
+  appimage:
+    name: AppImage (portable Linux)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar herramientas de AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fuse2fs squashfs-tools desktop-file-utils xz-utils
+          # appimagetool se descarga desde GitHub releases si no está presente.
+          if ! command -v appimagetool >/dev/null 2>&1; then
+            curl -sSL -o /tmp/appimagetool.AppImage \
+              https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+            chmod +x /tmp/appimagetool.AppImage
+            echo "APPIMAGE_TOOL=/tmp/appimagetool.AppImage" >> $GITHUB_ENV
+          fi
+
+      - name: Construir AppImage
+        run: bash scripts/build_appimage.sh
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmobile-suite-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    name: Paquete Windows 10/11 (PyInstaller)
+    runs-on: windows-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt pyinstaller
+
+      - name: Ruff y Mypy
+        run: |
+          ruff check .
+          mypy openmobile
+
+      - name: Pytest (offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: pytest -q
+
+      - name: Construir con PyInstaller
+        run: pwsh scripts/build_windows.ps1
+
+      - name: Smoke test del ejecutable (--version y --self-test)
+        shell: pwsh
+        run: |
+          $exe = "dist/openmobile-suite/openmobile-suite.exe"
+          & $exe --version
+          & $exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Empaquetar ZIP
+        run: |
+          Compress-Archive -Path dist/openmobile-suite/* -DestinationPath dist/OpenMobileSuite-0.1.0-windows-x64.zip
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmobile-suite-windows
+          path: dist/OpenMobileSuite-*-windows-x64.zip
           if-no-files-found: error

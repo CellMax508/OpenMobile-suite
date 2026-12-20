@@ -8,9 +8,14 @@ import sys
 from logging.handlers import RotatingFileHandler
 
 from PySide6.QtGui import QColor, QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from openmobile.adapters.sqlite_adapter import SQLiteAdapter
+from openmobile.core.platform_support import (
+    is_windows,
+    is_windows_legacy,
+    unsupported_windows_message,
+)
 from openmobile.core.storage import StorageManager
 from openmobile.plugins.manager import PluginManager
 from openmobile.services.audit_service import AuditService
@@ -43,8 +48,9 @@ def configure_logging(storage: StorageManager) -> None:
 class OpenMobileApp:
     """Orquesta el arranque: storage -> DB -> plugins -> UI."""
 
-    def __init__(self, argv: list[str]) -> None:
+    def __init__(self, argv: list[str], *, self_test: bool = False) -> None:
         self._argv = argv
+        self._self_test = self_test
         self._storage = StorageManager()
         self._db: SQLiteAdapter | None = None
         self._audit: AuditService | None = None
@@ -55,6 +61,18 @@ class OpenMobileApp:
         self._window: MainWindow | None = None
 
     def run(self) -> int:
+        # 0. Rechazar Windows anterior a Windows 10 (sin traceback, mensaje claro).
+        if is_windows() and is_windows_legacy():
+            message = unsupported_windows_message()
+            print(message, file=sys.stderr)
+            try:
+                QApplication.instance() or QApplication(self._argv)
+                QMessageBox.critical(None, "OpenMobile Suite — Sistema no soportado", message)
+            except Exception:
+                # Si el entorno gráfico no está disponible, solo el mensaje de consola basta.
+                pass
+            return 1
+
         # 1. Verificar storage (modo limitado si el HDD no está disponible).
         available = self._storage.check_storage()
         logger.info(
@@ -98,6 +116,12 @@ class OpenMobileApp:
         # Wire el servicio de auditoría en el gestor de plugins para que install /
         # remove / reload queden registrados (se crea después de los plugins).
         self._plugins._audit = self._audit
+
+        # En modo self-test (--self-test) no se abre la UI: solo se verifica que
+        # el arranque completo (storage, DB, plugins, detección) funciona y se sale.
+        if self._self_test:
+            logger.info("Autoevaluación headless completada correctamente")
+            return 0
 
         # 8. UI.
         home = HomeService(

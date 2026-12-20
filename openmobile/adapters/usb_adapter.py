@@ -1,4 +1,11 @@
-"""Adaptador USB con pyudev: enumeración y monitor de hotplug."""
+"""Adaptadores USB multiplataforma.
+
+Linux: pyudev (en ``openmobile/adapters/usb_adapter.py``).
+Windows: SetupAPI/CfgMgr32 vía ctypes (en ``openmobile/adapters/usb_windows.py``).
+
+``create_usb_adapter()`` y ``create_usb_hotplug()`` devuelven la implementación
+correcta para la plataforma actual sin importar nunca ``pyudev`` en Windows.
+"""
 
 from __future__ import annotations
 
@@ -6,11 +13,12 @@ from collections.abc import Callable
 from typing import Any
 
 from openmobile.core.device import UsbDeviceInfo, UsbListing
+from openmobile.core.platform_support import is_windows
 from openmobile.core.vendors import normalize_vendor_id
 
 
 class UsbAdapter:
-    """Enumera dispositivos USB mediante pyudev.
+    """Enumera dispositivos USB mediante pyudev (solo Linux).
 
     Tolerante a fallos: si pyudev o udev no están disponibles, devuelve un
     error controlado en vez de tumbar la aplicación.
@@ -31,6 +39,11 @@ class UsbAdapter:
     def context(self) -> Any | None:
         """Contexto pyudev subyacente (útil para el monitor)."""
         return self._context
+
+    @property
+    def error(self) -> str | None:
+        """Motivo por el que el adaptador no está disponible, si corresponde."""
+        return self._error
 
     def list_devices(self, *, include_serial: bool = False) -> UsbListing:
         """Devuelve dispositivos USB de tipo ``usb_device``.
@@ -129,3 +142,33 @@ class UsbHotplugMonitor:
         except Exception:
             # El hilo daemon no debe bloquear el cierre de la aplicación.
             pass
+
+
+# ---------------------------------------------------------------------------
+# Factory multiplataforma
+# ---------------------------------------------------------------------------
+
+def create_usb_adapter() -> Any:
+    """Devuelve el adaptador USB de la plataforma actual.
+
+    En Linux se usa pyudev. En Windows se usa SetupAPI/CfgMgr32 vía ctypes
+    y nunca se importa ``pyudev``.
+    """
+    if is_windows():
+        from openmobile.adapters.usb_windows import WindowsUsbAdapter
+
+        return WindowsUsbAdapter()
+    return UsbAdapter()
+
+
+def create_usb_hotplug(adapter: Any) -> Any:
+    """Devuelve el monitor de hotplug de la plataforma actual.
+
+    En Linux se usa udev. En Windows se usa polling (sin notificaciones de
+    dispositivo nativas sin un hilo de mensajes).
+    """
+    if is_windows():
+        from openmobile.adapters.usb_windows import WindowsUsbHotplugMonitor
+
+        return WindowsUsbHotplugMonitor(adapter)
+    return UsbHotplugMonitor(adapter)

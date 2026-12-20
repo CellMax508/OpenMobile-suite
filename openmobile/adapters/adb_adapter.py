@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from openmobile.adapters.commands import CommandRunner, run_command
 from openmobile.core.device import AdbDevice, AdbListing
+from openmobile.core.platform_support import resolve_adb
 
 
 def parse_adb_devices(output: str) -> tuple[AdbDevice, ...]:
@@ -58,11 +59,11 @@ class AdbAdapter:
         self,
         runner: CommandRunner = run_command,
         *,
-        executable: str = "adb",
+        executable: str | None = None,
         timeout: float = 5.0,
     ) -> None:
         self._runner = runner
-        self._executable = executable
+        self._executable = executable or resolve_adb()
         self._timeout = timeout
 
     def list_devices(self) -> AdbListing:
