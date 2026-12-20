@@ -42,7 +42,7 @@ python -m openmobile
 3.  **Diagnóstico:** Tests de hardware y logs de sistema.
 4.  **Firmware:** Catálogo y flasheo (soporta Motorola y Pixel).
 5.  **Administrador de Datos:** Backups y restauración.
-6.  **Herramientas Android:** Control remoto, shell y captura de pantalla.
+6.  **Herramientas Android:** Shell ADB, captura de pantalla y control de entrada (tap, swipe, teclas).
 7.  **Laboratorio Multimarca:** Scripts específicos por fabricante.
 8.  **Electrónica:** Visor de esquemáticos (Gerber, PDF, Imágenes).
 9.  **Servicio Técnico:** CRM completo (Clientes, Equipos, Órdenes de Trabajo).

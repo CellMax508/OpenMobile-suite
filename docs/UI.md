@@ -122,6 +122,33 @@ La sección **Electrónica** (clave `electronics`) se construye desde
   con `objectName="LimitedWarning"` y los botones de importar y cargar quedan
   deshabilitados.
 
+## 5. Herramientas Android (ETAPA 10)
+
+La sección **Herramientas Android** (clave `android_tools`) se construye desde
+`openmobile.ui.android_tools_view.AndroidToolsView` y usa
+`openmobile.services.android_tools_service.AndroidToolsService`. Reemplaza al
+antiguo placeholder e incorpora:
+
+- **Selector de dispositivo:** combo con los dispositivos ADB detectados por
+  `DeviceService` (serial, modelo y estado) y botón Actualizar que ejecuta
+  `DeviceService.scan()`.
+- **Shell ADB:** campo de comando + botón Ejecutar; ejecuta
+  `adb [-s serial] shell <comando>` sin shell local y muestra la salida o el
+  error real de `adb` en un `QPlainTextEdit` de solo lectura.
+- **Captura de pantalla:** `adb [-s serial] exec-out screencap -p` (salida
+  binaria vía `run_command_bytes`), validación de la firma PNG, guardado en
+  `data_root/attachments/screenshots` con nombre único y SHA-256, vista previa
+  con `QPixmap` y registro en auditoría (`android.screenshot`).
+- **Control de entrada:** tap (X/Y), swipe (X1/Y1/X2/Y2 + duración en ms) y
+  teclas (`KEYCODE_*`) mediante `adb shell input tap|swipe|keyevent`, con
+  validación previa de coordenadas, duración y keycode.
+
+Errores y validaciones se muestran en una etiqueta de estado y en la salida,
+sin diálogos modales que bloqueen. En modo limitado se muestra un `QLabel`
+`objectName="LimitedWarning"` y se deshabilita la captura de pantalla (se
+guarda en el HDD); el shell y el control de entrada siguen disponibles porque
+no escriben en el volumen.
+
 ## 6. Servicio técnico (ETAPA 9)
 
 La sección **Servicio técnico** (clave `service`) se construye desde

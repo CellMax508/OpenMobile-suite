@@ -57,6 +57,14 @@ Los informes de órdenes de trabajo (CSV y PDF) se escriben en el HDD bajo
 viven en el HDD. En modo limitado, la exportación queda deshabilitada y no se
 crean directorios alternativos.
 
+### Capturas de pantalla (Herramientas Android)
+
+Las capturas de `adb exec-out screencap -p` se guardan en el HDD bajo
+`attachments_dir/screenshots` (`data_root/attachments/screenshots`) con nombre
+único, SHA-256 y registro en auditoría; la DB no guarda BLOBs. En modo limitado
+la captura se rechaza con `RuntimeError` antes de crear directorios; el shell
+ADB y el control de entrada (que no escriben en el HDD) siguen disponibles.
+
 ## 5. Modo limitado
 
 Cuando el data root (HDD) no está disponible al arranque:

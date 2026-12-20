@@ -45,7 +45,7 @@ SECTIONS: tuple[Section, ...] = (
         "android_tools",
         "Herramientas Android",
         "3–6",
-        "Utilidades ADB y operaciones sobre aplicaciones y archivos.",
+        "Shell ADB, captura de pantalla y control de entrada (tap, swipe, teclas).",
     ),
     Section(
         "vendor_lab",

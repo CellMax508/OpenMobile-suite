@@ -129,6 +129,27 @@ y usa `openmobile.services.service_center_service.ServiceCenterService` para la 
 - Dataclasses `@dataclass(frozen=True)`: `Client`, `Equipment`, `WorkOrder`, `WorkOrderItem`,
   `SparePart`, `WorkOrderDetail`.
 
+## 11. Herramientas Android (ETAPA 10)
+
+- `adapters/commands.py`: además de `run_command` (texto), incorpora
+  `BinaryCommandResult`, `BinaryCommandRunner` y `run_command_bytes` para
+  comandos con salida binaria (`adb exec-out screencap -p`), siempre con lista
+  de argumentos, timeout y sin `shell=True`.
+- `services/android_tools_service.py`: `AndroidToolsService` con
+  `shell(serial, command)`, `tap`, `swipe`, `keyevent` y `screenshot`. Valida
+  serial (`[A-Za-z0-9._:-]+`), coordenadas >= 0, duración 1..60000 ms y
+  keycodes (`[A-Za-z0-9_]+`); cada acción registra `AuditService.log`. La
+  captura verifica la firma PNG, se guarda en
+  `data_root/attachments/screenshots` con nombre único, tamaño y SHA-256, y en
+  modo limitado lanza `RuntimeError` sin crear directorios.
+- `ui/android_tools_view.py`: `AndroidToolsView` (clave `android_tools`,
+  conectada en `ui/views.py` antes de `vendor_lab`) con selector de dispositivo
+  de `DeviceService`, salida de shell, vista previa de captura, controles de
+  entrada y `LimitedWarning` con captura deshabilitada en modo limitado.
+- `tests/test_android_tools.py`: 14 pruebas (servicio con runners grabadores,
+  validaciones, errores, auditoría, PNG en HDD, modo limitado, UI pytest-qt y
+  wiring en `MainWindow`). Sin cambios de esquema: `SCHEMA_VERSION` sigue en 7.
+
 ## 9. Interfaz y plugins (ETAPA 2)
 
 - `core/sections.py`: fuente única de las 10 secciones de la sidebar.

@@ -465,6 +465,16 @@ def build_section_view(
             raise ValueError("La sección Administrador de datos requiere un DeviceService")
         data_service = DataService(storage, db_data, audit_data, device_service)
         return DataAdminView(data_service, storage, device_service)
+    if section.key == "android_tools":
+        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
+        from openmobile.services.android_tools_service import AndroidToolsService
+        from openmobile.services.audit_service import AuditService
+        from openmobile.ui.android_tools_view import AndroidToolsView
+
+        db_tools: SQLiteAdapter = home_service.audit.db
+        tools_service = AndroidToolsService(storage, AuditService(db_tools))
+        return AndroidToolsView(tools_service, storage, device_service)
+
     if section.key == "vendor_lab":
         from openmobile.ui.vendor_lab_view import VendorLabView
 
