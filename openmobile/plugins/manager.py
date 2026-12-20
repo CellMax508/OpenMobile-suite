@@ -13,10 +13,14 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, Signal
 
 from openmobile.core.plugin import PluginMetadata, VendorPlugin
+
+if TYPE_CHECKING:
+    from openmobile.services.audit_service import AuditService
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +130,7 @@ class PluginManager(QObject):
         self,
         package: str = "openmobile.plugins",
         user_dir: str | Path | None = None,
-        audit=None,
+        audit: AuditService | None = None,
     ) -> None:
         super().__init__()
         self._package = package
@@ -286,8 +290,7 @@ class PluginManager(QObject):
             "Plugin cargado: %s (%s)", plugin_id, candidate.metadata.display_name
         )
 
-    @staticmethod
-    def _validate_metadata(plugin: VendorPlugin, source: str) -> bool:
+    def _validate_metadata(self, plugin: VendorPlugin, source: str) -> bool:
         """Valida los metadatos de un plugin. Devuelve True si es válido."""
         metadata = plugin.metadata
 
@@ -295,16 +298,19 @@ class PluginManager(QObject):
         if not plugin_id or not _VALID_PLUGIN_ID.fullmatch(plugin_id):
             message = f"plugin_id inválido en {source}: {plugin_id!r}"
             logger.warning(message)
+            self._errors.append(message)
             return False
 
         if not metadata.display_name:
             message = f"display_name vacío en {source}"
             logger.warning(message)
+            self._errors.append(message)
             return False
 
         if not metadata.vendors:
             message = f"vendors vacío en {source}"
             logger.warning(message)
+            self._errors.append(message)
             return False
 
         return True

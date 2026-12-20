@@ -161,10 +161,8 @@ y usa `openmobile.services.service_center_service.ServiceCenterService` para la 
 - `ui/theme.py`: QSS del tema oscuro.
 - `services/home_service.py`: `HomeService.snapshot()` compone dispositivo,
   plugins, últimas operaciones y estado de storage. La UI solo consume servicios.
-- `plugins/manager.py`: `PluginManager.discover()` importa los módulos del
-  paquete `openmobile.plugins` que expongan `PLUGIN` (instancia de
-  `VendorPlugin`, definido en `core/plugin.py`). Un plugin roto se registra en
-  `errors` y no interrumpe el arranque.
+- `plugins/manager.py`: `PluginManager` con métodos `discover()`, `install()`, `remove()` y `reload()`. Importa plugins built-in del paquete `openmobile.plugins` que expongan `PLUGIN` (instancia de `VendorPlugin`, definido en `core/plugin.py`) y plugins de usuario desde `OPENMOBILE_PLUGINS_DIR` (archivos `.py` y paquetes). Un plugin roto se registra en `errors` y no interrumpe el arranque.
+- `core/plugin.py`: interfaz `VendorPlugin` ampliada con `get_plugin_id()` (devuelve `metadata.plugin_id`, para evitar acceso directo desde los plugins) y `reload()` que refresca sus atributos internos si es necesario.
 - `core/plugin.py`: define `VendorPlugin` (clase base abstracta), `PluginMetadata`
   y `FirmwareSource`. Interfaz ampliada en ETAPA 7 con `detect(properties)`
   (detección por propiedades getprop, sin hardware), `firmware_sources` (URLs

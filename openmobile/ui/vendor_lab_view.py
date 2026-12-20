@@ -308,6 +308,10 @@ class VendorLabView(SectionView):
 
         self._reload_plugins()
 
+        # Reaccionar a cambios de plugins (install/remove/reload desde SettingsView
+        # o cualquier otro punto) para refrescar la lista sin recrear la vista.
+        self._plugin_manager.plugins_changed.connect(self._reload_plugins)
+
         # Si hay dispositivo conectado, prellenar propiedades en todas las tarjetas.
         try:
             snapshot = home_service.snapshot()

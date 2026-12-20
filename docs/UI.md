@@ -207,34 +207,30 @@ La sección **Electrónica** (clave `electronics`) se construye desde
 
 Muestra el modo de almacenamiento (normal o limitado), las rutas reales del
 `StorageManager` (data root, SQLite, caché, staging, firmware, backups,
-adjuntos, informes, log), la versión y la licencia.
+adjuntos, informes, log), la versión y la licencia. Incluye la nueva tarjeta
+**Plugins de fabricante (usuario)** con lista, install/remove/reload y aviso de seguridad.
 
-## 7. Plugins de fabricante
+## 7. Plugins de fabricante (usuario)
 
-El `PluginManager` recorre el paquete `openmobile.plugins`; cada módulo (que no
-sea `manager` ni empiece con `_`) debe exponer una instancia de `VendorPlugin`
-en el atributo `PLUGIN`:
+El `PluginManager` recorre el paquete `openmobile.plugins` y el directorio de plugins de usuario (`~/.local/share/openmobile-suite/plugins`).
 
-```python
-from openmobile.core.plugin import PluginMetadata, VendorPlugin
+### Plugins internos (built-in)
+Cada módulo en `openmobile.plugins` (que no sea `manager` ni empiece con `_`) debe exponer una instancia de `VendorPlugin` en el atributo `PLUGIN`.
 
+### Plugins de usuario
+Se cargan dinámicamente usando `importlib.util` con aislamiento de fallos:
+- Los errores de importación o metadatos inválidos se registran en `PluginManager.errors` pero no rompen la aplicación.
+- Se gestionan desde **Configuración → Plugins de fabricante (usuario)** mediante una tarjeta dedicada que permite:
+  - **Instalar**: Copia un `.py` o carpeta al directorio de usuario y recarga.
+  - **Eliminar**: Borra el plugin del disco (solo usuario).
+  - **Recargar**: Fuerza un redescubrimiento de todos los plugins.
+  - **Crear plantilla**: Genera un archivo `.py` de ejemplo para nuevos desarrolladores.
 
-class MiPlugin(VendorPlugin):
-    @property
-    def metadata(self) -> PluginMetadata:
-        return PluginMetadata(
-            plugin_id="mi-plugin",
-            display_name="Mi fabricante",
-            vendors=("MiMarca",),
-            capabilities=("detect",),
-        )
+Los cambios en los plugins emiten una señal `plugins_changed` que actualiza automáticamente la pantalla de **Inicio** y el **Laboratorio multimarca**.
 
+### Seguridad
+Los plugins de usuario se ejecutan en el proceso de la aplicación. Se advierte al usuario de instalar solo fuentes confiables.
 
-PLUGIN = MiPlugin()
-```
-
-Errores de importación, módulos sin `PLUGIN` o instancias inválidas se registran
-en `PluginManager.errors` y en el log; nunca interrumpen el arranque.
 
 ## 6. Laboratorio multimarca (ETAPA 7)
 

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -527,7 +526,6 @@ class SettingsView(SectionView):
         self._plugin_error_label.setVisible(False)
 
     def _on_install_plugin(self) -> None:
-        from PySide6.QtWidgets import QFileDialog
 
         self._hide_plugin_error()
         path, _ = QFileDialog.getOpenFileName(
@@ -581,7 +579,6 @@ class SettingsView(SectionView):
         self._notify_plugins_changed()
 
     def _on_create_template(self) -> None:
-        from PySide6.QtWidgets import QFileDialog
 
         self._hide_plugin_error()
         path, _ = QFileDialog.getSaveFileName(
@@ -602,8 +599,6 @@ class SettingsView(SectionView):
         self._notify_plugins_changed()
 
     def _on_open_folder(self) -> None:
-        from PySide6.QtCore import QUrl
-        from PySide6.QtGui import QDesktopServices
 
         folder = self._plugin_manager.user_dir
         try:
@@ -696,7 +691,7 @@ def build_section_view(
         service_center = ServiceCenterService(storage, db_service, AuditService(db_service))
         return ServiceCenterView(service_center, storage)
     if section.key == "settings":
-        return SettingsView(storage)
+        return SettingsView(storage, plugin_manager=plugin_manager)
     return ModulePlaceholderView(
         title=section.title,
         subtitle=section.description,

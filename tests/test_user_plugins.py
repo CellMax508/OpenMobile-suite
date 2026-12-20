@@ -17,16 +17,19 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PySide6.QtWidgets import QListWidget
 
+from openmobile.adapters.sqlite_adapter import SQLiteAdapter
 from openmobile.core.sections import SECTIONS, Section
 from openmobile.core.storage import StorageManager
 from openmobile.plugins.manager import PluginManager
 from openmobile.services.audit_service import AuditService
+from openmobile.services.device_service import DeviceService
 from openmobile.services.home_service import HomeService
 from openmobile.ui.main_window import MainWindow
-from openmobile.ui.views import SettingsView, build_section_view
 from openmobile.ui.vendor_lab_view import VendorLabView
+from openmobile.ui.views import SettingsView
+
+# ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # Plugins de usuario de prueba
@@ -327,7 +330,7 @@ def test_broken_plugin_syntax_error_no_boot_break(
     user_manager: PluginManager, user_plugins_dir: Path
 ) -> None:
     _write_user_plugin(user_plugins_dir, "broken.py", "def foo(\n")  # sintaxis rota
-    metadata = user_manager.discover()
+    user_manager.discover()
 
     assert user_manager.user_plugins() == ()
     assert any("Error al importar" in e for e in user_manager.errors)
@@ -660,18 +663,21 @@ def test_vendor_lab_view_uses_shared_plugin_manager(
 
 
 def test_plugins_changed_refreshes_home_and_vendor_lab(
-    qtbot, tmp_storage: StorageManager, user_plugins_dir: Path
+    qtbot, tmp_storage: StorageManager, user_plugins_dir: Path, db: SQLiteAdapter, device_service: DeviceService
 ) -> None:
     manager = PluginManager(user_dir=user_plugins_dir)
     manager.discover()
-    service = HomeService(
-        AuditService(tmp_storage.paths.db_path), manager, tmp_storage
-    )
+    tmp_storage.paths.data_root.mkdir(parents=True, exist_ok=True)
+    tmp_storage.check_storage()
+    tmp_storage.ensure_data_root()
+    service = HomeService(AuditService(db), manager, tmp_storage, device_service=device_service)
     section = _vendor_lab_section()
     vendor_lab = VendorLabView(section, service, tmp_storage, plugin_manager=manager)
     qtbot.addWidget(vendor_lab)
 
-    window = MainWindow(tmp_storage, service=service, plugin_manager=manager)
+    window = MainWindow(
+        tmp_storage, home_service=service, device_service=device_service, plugin_manager=manager
+    )
     qtbot.addWidget(window)
 
     home = window.views[0]
