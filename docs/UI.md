@@ -5,7 +5,7 @@
 `MainWindow` combina una sidebar fija de 240 px con un `QStackedWidget` de
 contenido y un banner inferior de almacenamiento.
 
-La sidebar se construye desde `openmobile/core/sections.py`; las 10 secciones
+La sidebar se construye desde `openmobile/core/sections.py`; las 11 secciones
 son:
 
 1. Inicio.

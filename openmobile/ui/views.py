@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from openmobile import __version__
+from openmobile.adapters.sqlite_adapter import SQLiteAdapter
 from openmobile.core.device import (
     DetectedDevice,
     DeviceHistoryEntry,
@@ -633,7 +634,6 @@ def build_section_view(
         return ReportsView(home_service, storage, device_service)
     if section.key == "firmware":
         from openmobile.adapters.fastboot_adapter import FastbootAdapter
-        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.core.firmware.catalog import FirmwareCatalog
         from openmobile.services.audit_service import AuditService
         from openmobile.services.flashing_service import FlashingService
@@ -647,7 +647,6 @@ def build_section_view(
         flashing = FlashingService(fastboot, audit)
         return FirmwareView(catalog, storage, flashing)
     if section.key == "data":
-        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.services.audit_service import AuditService
         from openmobile.services.data_service import DataService
         from openmobile.ui.data_admin_view import DataAdminView
@@ -659,7 +658,6 @@ def build_section_view(
         data_service = DataService(storage, db_data, audit_data, device_service)
         return DataAdminView(data_service, storage, device_service)
     if section.key == "android_tools":
-        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.services.android_tools_service import AndroidToolsService
         from openmobile.services.audit_service import AuditService
         from openmobile.ui.android_tools_view import AndroidToolsView
@@ -673,7 +671,6 @@ def build_section_view(
 
         return VendorLabView(section, home_service, storage, plugin_manager=plugin_manager)
     if section.key == "electronics":
-        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.services.audit_service import AuditService
         from openmobile.services.electronics_service import ElectronicsService
         from openmobile.ui.electronics_view import ElectronicsView
@@ -682,7 +679,6 @@ def build_section_view(
         service = ElectronicsService(storage, db_electronics, AuditService(db_electronics))
         return ElectronicsView(service, storage)
     if section.key == "service":
-        from openmobile.adapters.sqlite_adapter import SQLiteAdapter
         from openmobile.services.audit_service import AuditService
         from openmobile.services.service_center_service import ServiceCenterService
         from openmobile.ui.service_center_view import ServiceCenterView
@@ -690,6 +686,37 @@ def build_section_view(
         db_service: SQLiteAdapter = home_service.audit.db
         service_center = ServiceCenterService(storage, db_service, AuditService(db_service))
         return ServiceCenterView(service_center, storage)
+    if section.key == "recuperacion":
+        from openmobile.adapters.recovery import (
+            AdbRecoveryBackend,
+            DownloadRecoveryBackend,
+            EdlRecoveryBackend,
+            FastbootRecoveryBackend,
+            IosRecoveryBackend,
+        )
+        from openmobile.services.audit_service import AuditService
+        from openmobile.services.recovery_service import RecoveryService
+        from openmobile.ui.recovery_view import RecoveryView
+
+        if device_service is None:
+            raise ValueError("La sección Recuperación requiere un DeviceService")
+        db_recovery: SQLiteAdapter = home_service.audit.db
+        audit_recovery = AuditService(db_recovery)
+        adb_recovery = AdbRecoveryBackend()
+        fastboot_recovery = FastbootRecoveryBackend()
+        edl_recovery = EdlRecoveryBackend()
+        download_recovery = DownloadRecoveryBackend()
+        ios_recovery = IosRecoveryBackend()
+        recovery = RecoveryService(
+            device_service=device_service,
+            audit=audit_recovery,
+            adb=adb_recovery,
+            fastboot=fastboot_recovery,
+            edl=edl_recovery,
+            download=download_recovery,
+            ios=ios_recovery,
+        )
+        return RecoveryView(device_service, storage, audit_recovery, recovery)
     if section.key == "settings":
         return SettingsView(storage, plugin_manager=plugin_manager)
     return ModulePlaceholderView(

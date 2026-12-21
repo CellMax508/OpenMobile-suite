@@ -18,13 +18,20 @@ normal en Debian 13, sin Electron, QtWebEngine, Docker ni `sudo`.
 
 ## Características
 
-- **10 secciones integradas:** Inicio, Dispositivos, Diagnóstico, Firmware,
+- **11 secciones integradas:** Inicio, Dispositivos, Diagnóstico, Firmware,
   Administrador de datos, Herramientas Android, Laboratorio multimarca,
-  Electrónica, Servicio técnico y Configuración.
+  Electrónica, Servicio técnico, Recuperación y Configuración.
 - **Detección real de dispositivos:** ADB, Fastboot y USB (pyudev), con historial
   de conexiones y auditoría en SQLite.
 - **Diagnóstico y firmware:** catálogo y flasheo con `adb`/`fastboot` del
   sistema, sin descargas automáticas de firmware.
+- **Recuperación asistida (unbricking):** sección **Recuperación** con
+  diagnóstico por VID/PID/modo, matriz de capacidades honesta y ejecución
+  confirmada con `adb` (sideload/reinicio), `fastboot` (flash/update/wipe/
+  unlock) y `heimdall`/`qdl` si están instalados. EDL MediaTek/Unisoc, LG y
+  iPhone (Recovery/DFU) son solo diagnóstico y guía oficial. No se saltea FRP,
+  Activation Lock ni firma de firmware; ver
+  [docs/RECUPERACION.md](docs/RECUPERACION.md).
 - **Administrador de datos:** backups y restauración de aplicaciones, gestión de
   APK y explorador de archivos vía `adb shell`.
 - **Herramientas Android:** shell ADB, captura de pantalla PNG
@@ -130,7 +137,7 @@ Ver [docs/INSTALACION.md](docs/INSTALACION.md) para el detalle paso a paso.
 
 ## Uso rápido
 
-Al iniciar, la barra lateral muestra las 10 secciones. Sin dispositivos
+Al iniciar, la barra lateral muestra las 11 secciones. Sin dispositivos
 conectados la aplicación funciona igual y muestra estados vacíos reales; al
 conectar un Android por USB las vistas de Dispositivos, Firmware y Laboratorio
 se actualizan automáticamente.
@@ -198,6 +205,8 @@ tests/         pruebas unitarias, de UI e integración
 - La aplicación no requiere root ni usa servicios de red propios; no envía
   telemetría.
 - No descarga firmware, no restaura ni flashea iPhones y no simula hardware.
+- No saltea FRP, iCloud/Activation Lock, bloqueos de cuenta ni verificación de
+  firma: solo ofrece diagnóstico y guía oficial para esos bloqueos.
 - Los plugins de usuario son código Python ejecutado en el proceso de la
   aplicación. Instalá únicamente plugins de fuentes confiables. Ver
   [SECURITY.md](SECURITY.md).

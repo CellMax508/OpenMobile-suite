@@ -66,6 +66,12 @@ SECTIONS: tuple[Section, ...] = (
         "Clientes, equipos, órdenes de trabajo, repuestos e informes.",
     ),
     Section(
+        "recuperacion",
+        "Recuperación",
+        "10",
+        "Diagnóstico y recuperación asistida de dispositivos Android e iPhone.",
+    ),
+    Section(
         "settings",
         "Configuración",
         "2",

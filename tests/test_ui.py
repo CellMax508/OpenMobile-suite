@@ -25,6 +25,7 @@ EXPECTED_TITLES = [
     "Laboratorio multimarca",
     "Electrónica",
     "Servicio técnico",
+    "Recuperación",
     "Configuración",
 ]
 
@@ -33,16 +34,16 @@ def test_sections_definition_matches_prompt() -> None:
     assert [section.title for section in SECTIONS] == EXPECTED_TITLES
 
 
-def test_sidebar_has_ten_sections(
+def test_sidebar_has_all_sections(
     qtbot, tmp_storage: StorageManager, home_service: HomeService, device_service: DeviceService
 ) -> None:
     window = MainWindow(tmp_storage, home_service, device_service=device_service)
     qtbot.addWidget(window)
 
-    assert window.nav_list.count() == 10
+    assert window.nav_list.count() == len(EXPECTED_TITLES) == len(SECTIONS)
     titles = [window.nav_list.item(i).text() for i in range(window.nav_list.count())]
     assert titles == EXPECTED_TITLES
-    assert window.stack.count() == 10
+    assert window.stack.count() == len(SECTIONS)
 
 
 def test_navigation_switches_views(

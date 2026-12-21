@@ -152,7 +152,7 @@ y usa `openmobile.services.service_center_service.ServiceCenterService` para la 
 
 ## 9. Interfaz y plugins (ETAPA 2)
 
-- `core/sections.py`: fuente única de las 10 secciones de la sidebar.
+- `core/sections.py`: fuente única de las 11 secciones de la sidebar.
 - `ui/main_window.py`: ventana principal con sidebar y `QStackedWidget` para la
   navegación; banner inferior con el estado del almacenamiento.
 - `ui/views.py`: `HomeView` (estado vacío real e historial desde `audit_log`),
@@ -217,6 +217,19 @@ y usa `openmobile.services.service_center_service.ServiceCenterService` para la 
   verificación SHA-256 y staging en NVMe.
 - `services/flashing_service.py`: orquestación de flasheo guiado con fastboot
   y confirmación tipada.
+- `core/recovery/`: modelos (`RecoveryMode`, `RecoveryCapability`,
+  `RecoveryPlan`), perfiles por VID/PID con comodín por fabricante y matriz de
+  capacidades honesta (`definido`, `requiere_herramienta_externa`, `solo_guia`,
+  `no_soportado`).
+- `adapters/recovery/`: backends ADB, fastboot, EDL Qualcomm (`qdl`), modo
+  download Samsung (`heimdall`), iOS (solo detección/guía) y localizador de
+  herramientas en PATH. No empaqueta herramientas propietarias.
+- `services/recovery_service.py`: diagnóstico, validación de archivos con
+  SHA-256, confirmación tipada `CONFIRMAR RECUPERACION <serial>`, ejecución vía
+  `CommandRunner` y auditoría. Nunca ejecuta en modos `solo_guia` ni en iOS;
+  nunca saltea FRP, Activation Lock ni firma de IPSW.
+- `ui/recovery_view.py`: sección **Recuperación** integrada en `MainWindow`;
+  acciones dependientes del modo, herramienta y archivos seleccionados.
 - Arranque (`app.py`): registra `storage_check` y `app_start` en `audit_log`, y
   guarda el estado en `storage_state`.
 - Pruebas de UI con `pytest-qt` en modo `offscreen`; no requieren servidor
