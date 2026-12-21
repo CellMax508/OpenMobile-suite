@@ -16,7 +16,7 @@ DEBIAN_DIR="$REPO_DIR/debian"
 DIST_DIR="$REPO_DIR/dist"
 STAGING="$REPO_DIR/.build_deb_staging"
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 PKG_NAME="openmobile-suite"
 DEB_NAME="${PKG_NAME}_${VERSION}_all.deb"
 

@@ -30,7 +30,7 @@ body:
       label: Entorno
       placeholder: |
         - SO: Debian 13 / Ubuntu ...
-        - OpenMobile Suite: 0.1.0
+        - OpenMobile Suite: 0.2.0
         - Python: 3.13.x
         - PySide6: 6.12.1
         - adb/fastboot: sí/no, versiones

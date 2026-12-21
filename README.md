@@ -11,7 +11,7 @@ y servicio técnico de dispositivos móviles Android. Escrita en **Python 3.13**
 con **PySide6 (Qt 6.12)** y **SQLite**. Pensada para ejecutarse como usuario
 normal en Debian 13, sin Electron, QtWebEngine, Docker ni `sudo`.
 
-> **Estado:** versión **0.1.0**, funcionalidad completa (etapas 1–10),
+> **Estado:** versión **0.2.0**, funcionalidad completa (etapas 1–10),
 > empaquetado nativo `.deb` (Debian 13), `.rpm` (Fedora/openSUSE), Arch
 > PKGBUILD, AppImage portable y Windows 10/11 (PyInstaller); pruebas
 > automatizadas, benchmark y documentación.
@@ -77,7 +77,7 @@ normal en Debian 13, sin Electron, QtWebEngine, Docker ni `sudo`.
 ### Paquete `.deb` (recomendado)
 
 ```bash
-sudo apt install ./dist/openmobile-suite_0.1.0_all.deb
+sudo apt install ./dist/openmobile-suite_0.2.0_all.deb
 ```
 
 Luego abrí **OpenMobile Suite** desde el menú de aplicaciones o ejecutá
@@ -86,7 +86,7 @@ Luego abrí **OpenMobile Suite** desde el menú de aplicaciones o ejecutá
 ### Paquete `.rpm` (Fedora / openSUSE)
 
 ```bash
-sudo rpm -i dist/openmobile-suite-0.1.0-1.noarch.rpm
+sudo rpm -i dist/openmobile-suite-0.2.0-1.noarch.rpm
 ```
 
 Luego ejecutá `openmobile-suite`.
@@ -102,13 +102,13 @@ Luego ejecutá `openmobile-suite`.
 ### AppImage (portable, cualquier Linux)
 
 ```bash
-chmod +x dist/OpenMobileSuite-0.1.0-x86_64.AppImage
-./dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+chmod +x dist/OpenMobileSuite-0.2.0-x86_64.AppImage
+./dist/OpenMobileSuite-0.2.0-x86_64.AppImage
 ```
 
 ### Windows 10/11
 
-Descirá `dist/OpenMobileSuite-0.1.0-windows-x64.zip` (generado en CI),
+Descirá `dist/OpenMobileSuite-0.2.0-windows-x64.zip` (generado en CI),
 descomprimilo y ejecutá `openmobile-suite.exe`. El instalador opcional NSIS
 / Inno Setup puede generarse a partir del mismo paquete. El ejecutable
 incluye Python 3.13 y PySide6 6.12, por lo que no hace falta instalar nada
@@ -159,7 +159,7 @@ ruff check .
 mypy openmobile
 pytest -q
 bash scripts/demo.sh          # demo reproducible sin hardware ni DB real
-bash scripts/build_deb.sh     # construye dist/openmobile-suite_0.1.0_all.deb
+bash scripts/build_deb.sh     # construye dist/openmobile-suite_0.2.0_all.deb
 python scripts/bench_perf.py  # benchmark de arranque y memoria
 ```
 

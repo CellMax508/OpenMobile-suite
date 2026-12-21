@@ -8,7 +8,7 @@
 #
 # Produce:
 #   dist/openmobile-suite/openmobile-suite.exe
-#   dist/OpenMobileSuite-0.1.0-windows-x64.zip
+#   dist/OpenMobileSuite-0.2.0-windows-x64.zip
 #
 # Nota: este script se ejecuta en el job `windows` de CI (windows-latest).
 # El ejecutable solo funciona en Windows 10 1809+ / Windows 11 (ver app.py).
@@ -19,7 +19,7 @@ $RepoRoot = Resolve-Path "$PSScriptRoot/.."
 $DistDir = Join-Path $RepoRoot "dist"
 $WorkDir = Join-Path $RepoRoot "build"
 $SpecFile = Join-Path $RepoRoot "packaging/windows/openmobile-suite.spec"
-$Version = "0.1.0"
+$Version = "0.2.0"
 $ZipName = "OpenMobileSuite-${Version}-windows-x64.zip"
 
 Set-Location $RepoRoot

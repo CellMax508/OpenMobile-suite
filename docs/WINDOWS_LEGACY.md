@@ -1,7 +1,7 @@
 # Puerto legacy para Windows 7 / 8 / 8.1 — plan separado
 
 > Este documento describe un **puerto independiente** de OpenMobile Suite para Windows 7, 8 y 8.1.
-> **No forma parte de la versión actual (0.1.0).** La versión actual **no soporta** Windows < 10
+> **No forma parte de la versión actual (0.2.0).** La versión actual **no soporta** Windows < 10
 > y sale con un mensaje claro al iniciarse en esos sistemas (ver `unsupported_windows_message()` en
 > `openmobile/core/platform_support.py`).
 
@@ -14,10 +14,10 @@
 
 ## Alcance del puerto legacy (rama/versión independiente)
 
-| Ítem | Versión actual (0.1.0) | Puerto legacy (plan) |
+| Ítem | Versión actual (0.2.0) | Puerto legacy (plan) |
 |---|---|---|
 | Rama | `main` (GPL-3.0-only) | Rama separada, p. ej. `legacy-win78` |
-| Versión | 0.1.0 | 0.1.0-legacy (o 0.2.0-legacy) |
+| Versión | 0.2.0 | 0.2.0-legacy |
 | Python | 3.13 | 3.8 / 3.9 (últimos con soporte Win7/8) |
 | Qt / PySide | PySide6 6.12 (Qt 6.12) | PySide2 / Qt 5.15 LTS |
 | QtPdf | Sí | No (reemplazo: visor PDF alternativo o sin visor) |
@@ -60,4 +60,4 @@
 
 ## Nota
 
-Este puerto es independiente y no afecta a la versión 0.1.0 ni a sus paquetes (.deb, .rpm, Arch, AppImage, Windows 10/11).
+Este puerto es independiente y no afecta a la versión 0.2.0 ni a sus paquetes (.deb, .rpm, Arch, AppImage, Windows 10/11).

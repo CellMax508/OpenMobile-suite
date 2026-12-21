@@ -4,6 +4,34 @@ Todos los cambios notables de OpenMobile Suite se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-12-21
+
+### Agregado
+
+- Sección **Recuperación** (etapa 10): diagnóstico de dispositivos Android e
+  iPhone por VID/PID y modo (ADB, fastboot, EDL, download, DFU/Recovery).
+- Matriz de capacidades honesta por fabricante con estados `definido`,
+  `requiere_herramienta_externa` y `solo_guia`; nada se marca como verificado
+  sin hardware real.
+- Backends de recuperación: ADB, fastboot, Qualcomm EDL (`qdl`), Samsung
+  download (`heimdall`) e iOS solo guía oficial. MediaTek, Unisoc y LG quedan
+  como guía.
+- Confirmación destructiva exacta `CONFIRMAR RECUPERACION <serial>`,
+  validación de archivos y SHA-256 antes de ejecutar y auditoría en SQLite.
+- Detección de FRP solo diagnóstica, con guía por la vía oficial (cuenta de
+  Google, servicio técnico o MDM); no se elude ningún bloqueo.
+- `docs/RECUPERACION.md` con alcance, matriz, FRP, iOS y limitaciones.
+- 27 pruebas nuevas del módulo de recuperación.
+
+### Cambiado
+
+- La aplicación pasa de 10 a 11 secciones y el README refleja el nuevo módulo.
+- Versión del proyecto y de todos los empaquetados a `0.2.0`.
+
+### Corregido
+
+- Eliminado un borrado ADB inválido: el wipe se realiza con `fastboot -w`.
+
 ## [0.1.0] - 2026-12-20
 
 ### Agregado

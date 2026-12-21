@@ -52,7 +52,7 @@ Todas las rutas admiten override mediante variable de entorno. Si el volumen de 
 
 Script: `scripts/build_deb.sh`. Instala código en `/opt/openmobile-suite`, lanzador en `/usr/bin/openmobile-suite`, `.desktop` en `/usr/share/applications`, ícono SVG en `/usr/share/icons/hicolor/scalable/apps`, docs y licencia en `/usr/share/doc/openmobile-suite`. Metadata en `debian/`.
 
-Resultado: `dist/openmobile-suite_0.1.0_all.deb`.
+Resultado: `dist/openmobile-suite_0.2.0_all.deb`.
 
 ### Linux — .rpm (Fedora / openSUSE, en CI)
 

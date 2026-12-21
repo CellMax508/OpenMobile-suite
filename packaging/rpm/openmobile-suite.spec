@@ -2,7 +2,7 @@
 # Construir con: rpmbuild -bb openmobile-suite.spec
 
 %global pkg_name openmobile-suite
-%global version 0.1.0
+%global version 0.2.0
 %global release 1%{?dist}
 
 Name:    %{pkg_name}
@@ -110,5 +110,8 @@ rm -rf %{buildroot}
 /usr/share/doc/%{pkg_name}/
 
 %changelog
+* Mon Dec 21 2026 OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com> - 0.2.0-1
+- Sección Recuperación para Android e iOS, con backends ADB, fastboot, EDL,
+  Heimdall y guía oficial; confirmación tipada, SHA-256 y auditoría.
 * Sat Dec 20 2025 OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com> - 0.1.0-1
 - Primer paquete .rpm de OpenMobile Suite.

@@ -4,7 +4,7 @@
 # Requisitos (sistema):
 #   pyinstaller, appimagetool, desktop-file-utils (opcional)
 #
-# Produce: dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+# Produce: dist/OpenMobileSuite-0.2.0-x86_64.AppImage
 #
 # El AppImage empaqueta el bundle de PyInstaller (Python 3.13 + PySide6 6.12 +
 # QtPdf) para que sea portable entre distribuciones Linux sin dependencias
@@ -20,7 +20,7 @@ APPDIR="$STAGING_DIR/AppDir"
 APPIMAGE_TOOL="${APPIMAGE_TOOL:-appimagetool}"
 PYINSTALLER="${PYINSTALLER:-pyinstaller}"
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 PKG_NAME="openmobile-suite"
 APP_NAME="OpenMobileSuite"
 APPIMAGE_NAME="${APP_NAME}-${VERSION}-x86_64.AppImage"

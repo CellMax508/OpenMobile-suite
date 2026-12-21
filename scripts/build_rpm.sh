@@ -4,7 +4,7 @@
 # Requisitos (sistema):
 #   rpmbuild, rpmdevtools (opcional pero recomendado)
 #
-# Produce: dist/openmobile-suite-0.1.0-1.noarch.rpm
+# Produce: dist/openmobile-suite-0.2.0-1.noarch.rpm
 #
 # El .rpm NO empaqueta el .venv. El launcher ejecuta python3 del sistema
 # sobre el código instalado en /opt/openmobile-suite.
@@ -18,7 +18,7 @@ RPM_SPEC="$PACKAGING_DIR/rpm/openmobile-suite.spec"
 DIST_DIR="$REPO_DIR/dist"
 RPM_BUILD_ROOT="$REPO_DIR/.build_rpm_staging"
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 RELEASE="1"
 PKG_NAME="openmobile-suite"
 

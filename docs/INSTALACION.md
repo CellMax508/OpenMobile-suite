@@ -30,7 +30,7 @@ sudo apt install python3-pyside6.qtwidgets python3-pyside6.qtgui \
                  python3-pyside6.qtpdf python3-pyudev adb fastboot
 
 # Instalar el paquete
-sudo dpkg -i openmobile-suite_0.1.0_all.deb
+sudo dpkg -i openmobile-suite_0.2.0_all.deb
 # En caso de faltar dependencias después del dpkg:
 sudo apt install -f
 ```
@@ -44,7 +44,7 @@ La aplicación aparecerá en el menú de aplicaciones bajo la categoría "Utilid
 bash scripts/build_rpm.sh
 
 # Instalar
-sudo rpm -i dist/openmobile-suite-0.1.0-1.noarch.rpm
+sudo rpm -i dist/openmobile-suite-0.2.0-1.noarch.rpm
 ```
 
 El script requiere `rpmbuild` (paquete `rpm` en Debian/Ubuntu). En CI
@@ -63,8 +63,8 @@ dentro de un contenedor Arch Linux).
 
 ```bash
 bash scripts/build_appimage.sh
-chmod +x dist/OpenMobileSuite-0.1.0-x86_64.AppImage
-./dist/OpenMobileSuite-0.1.0-x86_64.AppImage
+chmod +x dist/OpenMobileSuite-0.2.0-x86_64.AppImage
+./dist/OpenMobileSuite-0.2.0-x86_64.AppImage
 ```
 
 Requiere `pyinstaller` (`pip install pyinstaller`) y `appimagetool` (se
@@ -82,7 +82,7 @@ pwsh scripts/build_windows.ps1
 
 Esto genera el ejecutable PyInstaller, ejecuta los smoke tests
 `--version` y `--self-test`, y crea el ZIP portable en
-`dist/OpenMobileSuite-0.1.0-windows-x64.zip`. Requiere Windows 10 o 11;
+`dist/OpenMobileSuite-0.2.0-windows-x64.zip`. Requiere Windows 10 o 11;
 **Windows 7/8 no son soportados** (ver `docs/WINDOWS_LEGACY.md`).
 
 ## Opción 2: Instalación para Desarrollo (Venv)

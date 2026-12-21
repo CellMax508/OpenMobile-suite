@@ -1,6 +1,6 @@
 # Maintainer: OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com>
 pkgname=openmobile-suite
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Suite de diagnóstico, firmware y servicio técnico para dispositivos móviles Android"
 arch=('any')

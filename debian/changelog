@@ -1,3 +1,16 @@
+openmobile-suite (0.2.0) stable; urgency=medium
+
+  * ETAPA 10: recuperación asistida para Android e iOS.
+  * Nueva sección Recuperación (etapa 10) con diagnóstico por VID/PID y modo, backends
+    ADB, fastboot, Qualcomm EDL (qdl), Samsung download (Heimdall) y guía
+    oficial para MediaTek, Unisoc, LG e iOS.
+  * Confirmación destructiva tipada, validación SHA-256 de archivos y
+    auditoría de operaciones.
+  * Matriz de capacidades honesta y detección de FRP solo diagnóstica, sin
+    saltarse bloqueos.
+
+ -- OpenMobile Suite contributors <openmobile-suite@users.noreply.github.com>  Mon, 21 Dec 2026 12:00:00 -0300
+
 openmobile-suite (0.1.0) stable; urgency=medium
 
   * ETAPA 10: paquete .deb nativo, documentación final y rendimiento.

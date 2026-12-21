@@ -55,7 +55,7 @@ chmod +x scripts/build_deb.sh
 ./scripts/build_deb.sh
 ```
 
-El resultado se encontrará en `dist/openmobile-suite_0.1.0_all.deb`.
+El resultado se encontrará en `dist/openmobile-suite_0.2.0_all.deb`.
 
 ## Construcción de `.rpm` (Fedora / openSUSE)
 
@@ -65,7 +65,7 @@ chmod +x scripts/build_rpm.sh
 ```
 
 Requiere `rpmbuild`. El resultado se encuentra en
-`dist/openmobile-suite-0.1.0-1.noarch.rpm`.
+`dist/openmobile-suite-0.2.0-1.noarch.rpm`.
 
 El spec vive en `packaging/rpm/openmobile-suite.spec` y declara la licencia
 `GPL-3.0-only`, `BuildArch: noarch`, `Requires python3 >= 3.13`, los paquetes
@@ -101,7 +101,7 @@ descarga automáticamente en CI desde GitHub releases), además de
 bundle de PyInstaller con Python 3.13 + PySide6 6.12 + QtPdf y lo empaqueta
 en el AppImage, por lo que no necesita Python ni dependencias externas en el
 sistema destino. El resultado se encuentra en
-`dist/OpenMobileSuite-0.1.0-x86_64.AppImage`. En CI se ejecuta además
+`dist/OpenMobileSuite-0.2.0-x86_64.AppImage`. En CI se ejecuta además
 `--self-test` sobre el AppImage generado.
 
 ## Construcción de Windows 10/11
@@ -114,7 +114,7 @@ pwsh scripts/build_windows.ps1
 
 Esto genera el ejecutable PyInstaller (`packaging/windows/openmobile-suite.spec`),
 ejecuta los smoke tests `--version` y `--self-test`, y crea el ZIP portable
-en `dist/OpenMobileSuite-0.1.0-windows-x64.zip`. Requiere Windows 10 o 11;
+en `dist/OpenMobileSuite-0.2.0-windows-x64.zip`. Requiere Windows 10 o 11;
 **Windows 7/8 no son soportados** (ver `docs/WINDOWS_LEGACY.md`).
 
 El `.exe` incluye Python 3.13 y PySide6 6.12, por lo que no hace falta
@@ -125,14 +125,14 @@ Para inspeccionar el contenido del paquete generado:
 
 ```bash
 # Ver información del control (.deb)
-dpkg-deb -I dist/openmobile-suite_0.1.0_all.deb
+dpkg-deb -I dist/openmobile-suite_0.2.0_all.deb
 
 # Listar archivos contenidos (.deb)
-dpkg-deb -c dist/openmobile-suite_0.1.0_all.deb
+dpkg-deb -c dist/openmobile-suite_0.2.0_all.deb
 
 # Validar sin instalar: extraer y arrancar el código empaquetado
 TMPDIR_DEMO="${TMPDIR:-/tmp}/openmobile-suite-debroot"
-rm -rf "$TMPDIR_DEMO" && dpkg-deb -x dist/openmobile-suite_0.1.0_all.deb "$TMPDIR_DEMO"
+rm -rf "$TMPDIR_DEMO" && dpkg-deb -x dist/openmobile-suite_0.2.0_all.deb "$TMPDIR_DEMO"
 bash scripts/run_installed.sh "$TMPDIR_DEMO" "$PWD/.venv/bin/python"
 ```
 

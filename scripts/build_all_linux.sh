@@ -4,9 +4,9 @@
 # Ejecuta: build_deb.sh, build_rpm.sh, build_appimage.sh (los que tengan herramientas disponibles).
 #
 # Produce artefactos en dist/:
-#   openmobile-suite_0.1.0_all.deb
-#   openmobile-suite-0.1.0-1.noarch.rpm (si rpmbuild está disponible)
-#   OpenMobileSuite-0.1.0-x86_64.AppImage (si appimagetool está disponible)
+#   openmobile-suite_0.2.0_all.deb
+#   openmobile-suite-0.2.0-1.noarch.rpm (si rpmbuild está disponible)
+#   OpenMobileSuite-0.2.0-x86_64.AppImage (si appimagetool está disponible)
 #
 # Estado: orchestración de empaquetado Linux. Todos los scripts individuales son
 # ejecutables; cada uno falla de forma independiente sin detener a los demás.
