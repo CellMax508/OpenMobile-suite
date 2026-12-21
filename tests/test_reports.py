@@ -80,14 +80,14 @@ def test_export_report_to_file(tmp_path: Path) -> None:
     output = tmp_path / "report.html"
     export_report_to_file(content, "html", output)
     assert output.exists()
-    assert output.read_text() == content
+    assert output.read_text(encoding="utf-8") == content
 
     json_content = '{"test": true}'
     output_json = tmp_path / "report.json"
     export_report_to_file(json_content, "json", output_json)
     assert output_json.exists()
     # Should be pretty-printed
-    data = json.loads(output_json.read_text())
+    data = json.loads(output_json.read_text(encoding="utf-8"))
     assert data["test"] is True
 
 

@@ -13,6 +13,7 @@ mockean. Verifica:
 from __future__ import annotations
 
 # El módulo solo debe importarse en tests; nunca importa pyudev.
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -35,7 +36,7 @@ def test_usb_windows_module_has_no_pyudev_import() -> None:
     """usb_windows.py no debe importar ni usar pyudev (solo menciona en docstrings)."""
     import ast
 
-    source = Path(uw.__file__).read_text()
+    source = Path(uw.__file__).read_text(encoding="utf-8")
     tree = ast.parse(source)
     imported = {
         alias.asname or alias.name
@@ -53,9 +54,13 @@ def test_usb_windows_module_has_no_pyudev_import() -> None:
 
 
 def test_setuppi_is_none_on_non_windows() -> None:
-    """En Linux las DLL no se cargan: los módulos son None para evitar fallos."""
-    assert uw._setuppi is None
-    assert uw._cfgmgr32 is None
+    """Las DLL solo se cargan en Windows; en otros SO los módulos son None."""
+    if sys.platform == "win32":
+        assert uw._setuppi is not None
+        assert uw._cfgmgr32 is not None
+    else:
+        assert uw._setuppi is None
+        assert uw._cfgmgr32 is None
 
 
 def test_usb_windows_module_is_not_pyudev_backed() -> None:
@@ -64,7 +69,7 @@ def test_usb_windows_module_is_not_pyudev_backed() -> None:
     assert not hasattr(adapter, "context")
     # En Linux no podemos importar el módulo realmente bajo win32, pero la
     # clase WindowsUsbAdapter en sí no referencia pyudev en ningún lado.
-    source = Path(uw.__file__).read_text()
+    source = Path(uw.__file__).read_text(encoding="utf-8")
     assert "import pyudev" not in source
     assert "from pyudev" not in source
 
@@ -196,9 +201,9 @@ def _mock_setupapi(
     mock_cfgmgr = mock.MagicMock()
     mock_cfgmgr.CM_Get_Device_IDW = mock_cm
 
-    uw._setuppi = mock_setuppi  # type: ignore[assignment]
-    uw._cfgmgr32 = mock_cfgmgr  # type: ignore[assignment]
-    uw._get_device_property = mock_get_prop  # type: ignore[assignment]
+    monkeypatch.setattr(uw, "_setuppi", mock_setuppi)
+    monkeypatch.setattr(uw, "_cfgmgr32", mock_cfgmgr)
+    monkeypatch.setattr(uw, "_get_device_property", mock_get_prop)
 
     return SimpleNamespace(
         setuppi=mock_setuppi,
